@@ -49,10 +49,12 @@ function startRound(room: Room) {
 function explode(room: Room) {
   const bomb = room.bomb!.current
   const outId = bomb.holderId!
-  // A player's score is the number of rounds they came through without being blown up
-  for (const id of bomb.aliveIds) if (id !== outId) room.players.get(id)!.score++
   bomb.lives[outId]!--
-  if (!bomb.lives[outId]) bomb.aliveIds = bomb.aliveIds.filter((id) => id !== outId)
+  if (!bomb.lives[outId]) {
+    bomb.aliveIds = bomb.aliveIds.filter((id) => id !== outId)
+    // The score only orders them, and is not shown: how many they have outlived
+    for (const id of bomb.aliveIds) room.players.get(id)!.score++
+  }
   bomb.stage = 'out'
   bomb.outId = outId
   bomb.holderId = null

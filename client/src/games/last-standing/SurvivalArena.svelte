@@ -206,11 +206,12 @@
     }
 
     .tiles {
-      grid-template-columns: repeat(auto-fit, minmax(12rem, 18rem));
-      justify-content: center;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
     }
 
     .tile {
+      justify-self: center;
+      width: min(100%, 18rem);
       padding: 2rem 0.5rem;
     }
 

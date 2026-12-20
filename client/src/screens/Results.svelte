@@ -26,6 +26,8 @@
   let ranked = $derived(session.contestants.toSorted(byRank))
   // Solo lists everyone, with what they tapped. Otherwise those on the podium are left out
   let solo = $derived(lobby.gameType === 'solo')
+  // Bomb is won by being the last one standing, so there are places but no points
+  let scores = $derived(lobby.gameType !== 'bomb')
   let listed = $derived(solo ? ranked : ranked.slice(3))
 </script>
 
@@ -46,7 +48,7 @@
       <Podium players={entries} colors={lobby.colors} myId={session.me?.color ?? undefined} />
       <TeamScores {teams} />
     {:else}
-      <Podium players={session.contestants} colors={lobby.colors} myId={session.me?.id} />
+      <Podium players={session.contestants} colors={lobby.colors} myId={session.me?.id} {scores} />
     {/if}
 
     <!-- Everyone who didn't make the podium -->
@@ -58,8 +60,10 @@
             <ColorBadge color={session.colorOf(player.color)} />
             <span class="name">{player.name}{session.isMe(player.id) ? ' (you)' : ''}</span>
             {#if solo}<SoloTally tally={player.tally} mines={lobby.settings?.mines ?? false} />{/if}
-            <TiebreakPoints {player} players={ranked} />
-            <strong class="score">{player.score}</strong>
+            {#if scores}
+              <TiebreakPoints {player} players={ranked} />
+              <strong class="score">{player.score}</strong>
+            {/if}
           </li>
         {/each}
       </ol>

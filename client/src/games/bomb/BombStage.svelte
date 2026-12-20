@@ -55,7 +55,6 @@
       <strong>{blown.player.name} {bomb.aliveIds.includes(blown.player.id) ? 'lost a life!' : 'is out!'}</strong>
     {:else}
       <strong>Round {bomb.round}</strong>
-      <span class="muted">{bomb.aliveIds.length} left</span>
     {/if}
   </p>
 

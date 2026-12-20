@@ -193,6 +193,12 @@ class Session {
     }
     const onDisconnect = () => (this.connected = false)
     const onUpdate = (next: Lobby) => {
+      // Turning teams off takes away shared colors, so whoever lost theirs asks for their
+      // favorite. If someone else has it, they pick another
+      const me = next.players.find((p) => p.id === socket.id)
+      if (this.lobby?.teams && !next.teams && me?.playing && !me.color && this.favorite) {
+        socket.emit('lobby:color', this.favorite, () => {})
+      }
       this.lobby = next
       this.timeLeft = next.timeLeft
     }

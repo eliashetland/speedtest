@@ -23,8 +23,8 @@
   let answered = $state(0)
   let holding = $derived(holder !== undefined && session.isMe(holder.id) && answered !== bomb.passes)
 
-  // Before a new round, once there is something to show
-  let standings = $derived(bomb.stage === 'ready' && session.contestants.some((p) => p.score > 0))
+  // Before each new round but the first. Only for players: a managing host stays on the ring
+  let standings = $derived(session.me?.playing && bomb.stage === 'ready' && bomb.round > 1)
 
   $effect(() => {
     if (holding) navigator.vibrate?.([80, 40, 80])
@@ -39,7 +39,6 @@
 <GameLayout>
   <!-- Who is still in -->
   {#snippet header()}
-    <strong class="time">{alive.length}</strong>
     {#each alive as player (player.id)}
       <ColorBadge color={session.colorOf(player.color)} />
     {/each}
@@ -57,9 +56,14 @@
 
   {#if standings}
     <RoundCard {lobby} survival={bomb} />
-    <Standings>
+    <!-- Lives rather than points: the last one standing wins -->
+    <Standings points={false} then={(a, b) => (bomb.lives[b.id] ?? 0) - (bomb.lives[a.id] ?? 0)}>
       {#snippet detail(player)}
-        <Lives left={bomb.lives[player.id] ?? 0} of={bomb.maxLives} />
+        {#if !bomb.aliveIds.includes(player.id)}
+          <span class="muted">Out</span>
+        {:else}
+          <Lives left={bomb.lives[player.id] ?? 0} of={bomb.maxLives} />
+        {/if}
       {/snippet}
     </Standings>
   {:else if !session.me?.playing}

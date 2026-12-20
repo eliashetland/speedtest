@@ -9,7 +9,8 @@
   // A player, or a team standing in for one
   type Entry = Pick<Player, 'id' | 'name' | 'score' | 'color' | 'fastest'> & { tiebreak?: number }
 
-  let { players, colors, myId }: { players: Entry[]; colors: Color[]; myId?: string } = $props()
+  /** Without `scores` only the order counts, and the bars step down by place */
+  let { players, colors, myId, scores = true }: { players: Entry[]; colors: Color[]; myId?: string; scores?: boolean } = $props()
 
   let ranked = $derived(players.toSorted(byRank))
   // Shown as second, first, third, like a real podium
@@ -17,7 +18,9 @@
   // A point counts 2 towards the bar and a tie-breaker point 1, so that the winner of a tie
   // stands taller. In a bigger tie the tie-breaker points count for less, so that nobody's
   // bar passes that of a higher score
-  function height({ score, tiebreak = 0 }: Entry) {
+  function height(player: Entry) {
+    if (!scores) return 4 - place(player)
+    const { score, tiebreak = 0 } = player
     const most = Math.max(0, ...players.filter((p) => p.score === score).map((p) => p.tiebreak ?? 0))
     return 2 * score + (most ? (2 * tiebreak) / (most + 1) : 0)
   }
@@ -54,8 +57,10 @@
     <!-- Third place appears first and the winner last -->
     <li style:--delay="{(3 - ranked.indexOf(player) - 1) * 0.5}s">
       <div class="plot">
-        <strong class="score">{player.score}</strong>
-        <TiebreakPoints {player} {players} />
+        {#if scores}
+          <strong class="score">{player.score}</strong>
+          <TiebreakPoints {player} {players} />
+        {/if}
         <div class="bar" style:height="{(height(player) / max) * 80}%" style:background={hex(player)}></div>
       </div>
       <ColorBadge color={colors.find((c) => c.id === player.color)} />

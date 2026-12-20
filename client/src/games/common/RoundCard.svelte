@@ -22,7 +22,8 @@
     {#if lobby.bomb}<Lives left={lobby.bomb.lives[out.id] ?? 0} of={lobby.bomb.maxLives} />{/if}
   {:else}
     <strong>Round {survival.round}</strong>
-    <span>{survival.aliveIds.length} left</span>
+    <!-- Bomb leaves this out: with lives, it doesn't say how many rounds remain -->
+    {#if !lobby.bomb}<span>{survival.aliveIds.length} left</span>{/if}
   {/if}
 </div>
 

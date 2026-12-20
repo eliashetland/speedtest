@@ -22,15 +22,16 @@
   import { byRank } from '../../lib/rank'
   import { session } from '../../lib/session.svelte'
 
-  /** `detail` adds something of the game's own to each row */
-  let { detail }: { detail?: Snippet<[Player]> } = $props()
+  /** `detail` adds something of the game's own to each row. `points` shows the scores, and
+      `then` orders those on the same score */
+  let { detail, points = true, then }: { detail?: Snippet<[Player]>; points?: boolean; then?: (a: Player, b: Player) => number } = $props()
 
   const before = [...last]
   // Someone not shown before counts as last
   const was = (id: string) => (before.includes(id) ? before.indexOf(id) : before.length)
 
   // By score. Ties keep the order they had, so nobody moves without a reason
-  let ranked = $derived(session.contestants.toSorted((a, b) => byRank(a, b) || was(a.id) - was(b.id)))
+  let ranked = $derived(session.contestants.toSorted((a, b) => byRank(a, b) || (then?.(a, b) ?? 0) || was(a.id) - was(b.id)))
   let moved = $state(false)
   let shown = $derived(moved || !before.length ? ranked : session.contestants.toSorted((a, b) => was(a.id) - was(b.id)))
 
@@ -58,8 +59,10 @@
       <ColorBadge color={session.colorOf(player.color)} />
       <span class="name">{player.name}{session.isMe(player.id) ? ' (you)' : ''}</span>
       {@render detail?.(player)}
-      <TiebreakPoints {player} players={session.contestants} />
-      <strong class="score">{player.score}</strong>
+      {#if points}
+        <TiebreakPoints {player} players={session.contestants} />
+        <strong class="score">{player.score}</strong>
+      {/if}
     </li>
   {/each}
 </ol>
