@@ -22,6 +22,7 @@ function begin(room: Room, options: StartOptions) {
   for (const player of active(room)) {
     player.score = 0
     player.fastest = null
+    player.tally = { hits: 0, misses: 0, mines: 0 }
   }
   games[room.gameType].start(room, options)
 }

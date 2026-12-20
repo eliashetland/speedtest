@@ -6,6 +6,7 @@
   import ErrorMessage from '../components/ErrorMessage.svelte'
   import LeaveButton from '../components/LeaveButton.svelte'
   import Podium from '../components/Podium.svelte'
+  import SoloTally from '../games/solo/SoloTally.svelte'
   import TeamScores from '../games/chaos/TeamScores.svelte'
   import { session } from '../lib/session.svelte'
   import { teamsOf } from '../lib/teams'
@@ -20,6 +21,9 @@
   )
 
   let ranked = $derived(session.contestants.toSorted((a, b) => b.score - a.score))
+  // Solo lists everyone, with what they tapped. Otherwise those on the podium are left out
+  let solo = $derived(lobby.gameType === 'solo')
+  let listed = $derived(solo ? ranked : ranked.slice(3))
 </script>
 
 <main class="screen">
@@ -36,13 +40,14 @@
   {/if}
 
   <!-- Everyone who didn't make the podium -->
-  {#if !lobby.teams && ranked.length > 3}
+  {#if !lobby.teams && listed.length}
     <ol class="players">
-      {#each ranked.slice(3) as player (player.id)}
+      {#each listed as player (player.id)}
         <li class={["card", session.isMe(player.id) && "mine"]}>
           <span class="rank">{ranked.filter((p) => p.score > player.score).length + 1}</span>
           <ColorBadge color={session.colorOf(player.color)} />
           <span class="name">{player.name}{session.isMe(player.id) ? ' (you)' : ''}</span>
+          {#if solo}<SoloTally tally={player.tally} mines={lobby.settings?.mines ?? false} />{/if}
           <strong class="score">{player.score}</strong>
         </li>
       {/each}

@@ -48,7 +48,7 @@ export function createRoom(hostId: string) {
 }
 
 export function enter(socket: GameSocket, room: Room, name: string) {
-  const player: Player = { id: socket.id, name, color: null, team: null, score: 0, playing: true, fastest: null, slots: [null, null] }
+  const player: Player = { id: socket.id, name, color: null, team: null, tally: { hits: 0, misses: 0, mines: 0 }, score: 0, playing: true, fastest: null, slots: [null, null] }
   room.players.set(socket.id, player)
   socket.join(room.code)
   return player

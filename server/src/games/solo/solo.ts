@@ -49,8 +49,8 @@ function deal(room: Room, from?: Position): Tap['changes'] {
 
 // Sends only what changed, to keep the lag down
 function send(room: Room, changes: Tap['changes']) {
-  const { id, score, fastest } = turnPlayer(room)
-  io.to(room.code).emit('game:tap', { scorerId: id, score, fastest, changes })
+  const { id, score, fastest, tally } = turnPlayer(room)
+  io.to(room.code).emit('game:tap', { scorerId: id, score, fastest, tally, changes })
 }
 
 function nextTurn(room: Room) {
@@ -83,6 +83,8 @@ export function penalize(room: Room, phone: Player, slot: SlotIndex) {
   const player = turnPlayer(room)
   const mine = phone.slots[slot] === 'mine'
   player.score = Math.max(0, player.score - (mine ? 2 : 1))
+  if (mine) player.tally.mines++
+  else player.tally.misses++
   phone.slots[slot] = null
   send(room, mine ? [{ playerId: phone.id, slot, color: null }] : [])
 }
@@ -98,6 +100,7 @@ export const solo: Game = {
   },
 
   tapped(room, { player, slot }) {
+    turnPlayer(room).tally.hits++
     send(room, deal(room, { player, slot }))
   },
 

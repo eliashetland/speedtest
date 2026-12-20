@@ -209,6 +209,7 @@ class Session {
       const find = (id: string) => this.lobby?.players.find((p) => p.id === id)
       const scorer = find(tap.scorerId)
       if (scorer) Object.assign(scorer, { score: tap.score, fastest: tap.fastest })
+      if (scorer && tap.tally) scorer.tally = tap.tally
       let emptied = false
       for (const { playerId, slot, color } of tap.changes) {
         // Lets the board see slots empty, even if the same color is put right back

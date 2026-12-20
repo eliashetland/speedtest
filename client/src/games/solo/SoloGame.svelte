@@ -2,6 +2,7 @@
   import type { Lobby } from '../../../../shared/events.ts'
   import ColorBadge from '../../components/ColorBadge.svelte'
   import { session } from '../../lib/session.svelte'
+  import SoloTally from './SoloTally.svelte'
   import Board from '../common/Board.svelte'
   import { Countdown } from '../common/countdown.svelte'
   import GameLayout from '../common/GameLayout.svelte'
@@ -24,6 +25,7 @@
     {#if lobby.solo && player}
       <strong class="time">{countdown.seconds}</strong>
       <ScoreChip color={session.colorOf(player.color)} name={player.name} score={taps.soloScore(player)} />
+      <SoloTally tally={player.tally} mines={lobby.settings?.mines ?? false} />
       <span class="muted">{lobby.solo.number}/{lobby.solo.total}</span>
     {/if}
   {/snippet}

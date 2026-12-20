@@ -69,7 +69,17 @@ export interface Color {
   hex: string
 }
 
+/** Solo: what a player has tapped this game */
+export interface Tally {
+  /** Their own color */
+  hits: number
+  /** Empty halves */
+  misses: number
+  mines: number
+}
+
 export interface Player {
+  tally: Tally
   id: string
   name: string
   color: ColorId | null
@@ -172,6 +182,8 @@ export interface Tap {
   scorerId: string
   score: number
   fastest: number | null
+  /** Solo only: the scorer's counts */
+  tally?: Tally
   changes: { playerId: string; slot: SlotIndex; color: Slot }[]
 }
 
