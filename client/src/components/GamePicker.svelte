@@ -1,4 +1,5 @@
-<!-- The chosen game, with its rules behind the "?". The host can also change it -->
+<!-- The chosen game. The host can change it, and has its rules behind the "?".
+     Everyone else gets it as a title with the rules written out -->
 <script lang="ts">
   import Check from '@lucide/svelte/icons/check'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
@@ -10,7 +11,7 @@
   let { lobby }: { lobby: Lobby } = $props()
 
   let open = $state(false)
-  let rules: HTMLDialogElement
+  let rules = $state<HTMLDialogElement>()
 
   let game = $derived(gameInfo[lobby.gameType])
   let Icon = $derived(game.icon)
@@ -21,48 +22,52 @@
   }
 </script>
 
-<div class="picker">
-  <div class="row">
-    {#if session.isHost}
+{#if session.isHost}
+  <div class="picker">
+    <div class="row">
       <button class="chosen" aria-expanded={open} onclick={() => (open = !open)}>
         <Icon size={24} />
         <span>{game.name}</span>
         <ChevronDown size={20} />
       </button>
-    {:else}
-      <div class="chosen">
-        <Icon size={24} />
-        <span>{game.name}</span>
-      </div>
+      <button class="help" aria-label="Rules for {game.name}" onclick={() => rules?.showModal()}><Help /></button>
+    </div>
+
+    {#if open}
+      <ul>
+        {#each Object.entries(gameInfo) as [id, option] (id)}
+          <li>
+            <button aria-pressed={lobby.gameType === id} onclick={() => choose(id as GameType)}>
+              <option.icon size={22} />
+              <span>{option.name}</span>
+              {#if lobby.gameType === id}<Check size={20} />{/if}
+            </button>
+          </li>
+        {/each}
+      </ul>
     {/if}
-    <button class="help" aria-label="Rules for {game.name}" onclick={() => rules.showModal()}><Help /></button>
   </div>
 
-  {#if open && session.isHost}
-    <ul>
-      {#each Object.entries(gameInfo) as [id, option] (id)}
-        <li>
-          <button aria-pressed={lobby.gameType === id} onclick={() => choose(id as GameType)}>
-            <option.icon size={22} />
-            <span>{option.name}</span>
-            {#if lobby.gameType === id}<Check size={20} />{/if}
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-</div>
-
-<!-- A tap outside the box, on the dialog itself, closes it too -->
-<dialog bind:this={rules} onclick={(e) => e.target === rules && rules.close()}>
-  <div class="box">
-    <h2><Icon size={28} /> {game.name}</h2>
-    {#each game.rules as rule (rule)}
-      <p>{rule}</p>
-    {/each}
-    <button class="btn primary" onclick={() => rules.close()}>Got it <Check size={20} /></button>
+  <!-- A tap outside the box, on the dialog itself, closes it too -->
+  <dialog bind:this={rules} onclick={(e) => e.target === rules && rules.close()}>
+    <div class="box">
+      <h2><Icon size={28} /> {game.name}</h2>
+      {@render description()}
+      <button class="btn primary" onclick={() => rules?.close()}>Got it <Check size={20} /></button>
+    </div>
+  </dialog>
+{:else}
+  <div class="about">
+    <h4><Icon size={24} /> {game.name}</h4>
+    {@render description()}
   </div>
-</dialog>
+{/if}
+
+{#snippet description()}
+  {#each game.rules as rule (rule)}
+    <p>{rule}</p>
+  {/each}
+{/snippet}
 
 <style>
   .picker,
@@ -124,6 +129,25 @@
     border: 2px solid var(--line);
     border-radius: 1rem;
     background: transparent;
+  }
+
+  .about {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    line-height: 1.45;
+  }
+
+  .about p {
+    color: var(--muted);
+  }
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--display);
+    font-size: 1.25rem;
   }
 
   dialog {

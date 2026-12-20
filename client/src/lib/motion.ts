@@ -3,13 +3,8 @@ import { prefersReducedMotion } from 'svelte/motion'
 
 export const slideMs = () => (prefersReducedMotion.current ? 0 : 250)
 
-/** A row in a list sliding off to the left while the rows below close the gap */
-export function swipeAway(row: Element, { gap = 0 } = {}) {
-  const height = row.getBoundingClientRect().height
-  return {
-    duration: slideMs(),
-    // t goes from 1 to 0, and u the other way
-    css: (t: number, u: number) =>
-      `height: ${t * height}px; min-height: 0; margin-bottom: ${-u * gap}px; overflow: hidden; opacity: ${t}; translate: ${-u * 100}% 0;`,
-  }
+/** Moves a whole row width out to the left, fading as it goes */
+export function swipeAway(_: Element) {
+  // t goes from 1 to 0, and u the other way
+  return { duration: slideMs(), css: (t: number, u: number) => `translate: ${-u * 100}% 0; opacity: ${t};` }
 }

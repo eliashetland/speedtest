@@ -1,18 +1,45 @@
 <!-- Everyone in the room. The host can remove the others, and switches their own role here.
-     The host's row has a border. Tapping your own color opens the color picker, and your own name edits it -->
+     The host's row is outlined and labelled, and dashed rows stand for the players still needed. Tapping your own color opens the color picker, and your own name edits it -->
 <script lang="ts">
   import Eye from '@lucide/svelte/icons/eye'
   import Gamepad from '@lucide/svelte/icons/gamepad-2'
   import UserX from '@lucide/svelte/icons/user-x'
   import { flushSync } from 'svelte'
+  import { flip } from 'svelte/animate'
   import type { Lobby, Player } from '../../../shared/events.ts'
   import { backOut } from 'svelte/easing'
-  import { scale, slide } from 'svelte/transition'
+  import { fade, scale, slide } from 'svelte/transition'
   import { slideMs, swipeAway } from '../lib/motion'
   import { session } from '../lib/session.svelte'
   import ColorBadge from './ColorBadge.svelte'
 
   let { lobby, picking = $bindable() }: { lobby: Lobby; picking: boolean } = $props()
+
+  // How many more the chosen game needs
+  let missing = $derived(Math.max(0, lobby.minPlayers - session.contestants.length))
+
+  // One row per player, then one per player still needed. A row is placed by its number, so
+  // that someone joining or leaving covers or uncovers the empty row lying in the same place
+  let seats = $derived([
+    ...lobby.players.map((player) => ({ key: player.id, player })),
+    ...Array.from({ length: missing }, (_, i) => ({ key: `empty-${lobby.players.length + i}`, player: null })),
+  ])
+
+  // Players fade in and swipe out. An empty row fades away as it is covered, and is there
+  // at once when uncovered
+  const arrive = (node: Element, { player }: { player: Player | null }) =>
+    fade(node, { duration: player ? slideMs() : 0 })
+  const depart = (node: Element, { player }: { player: Player | null }) =>
+    player ? swipeAway(node) : fade(node, { duration: slideMs() })
+
+  // The list's height follows its rows smoothly, waiting for a row to leave before closing up
+  let height = $state(0)
+  let wait = $state(0)
+
+  function resize(next: number | undefined) {
+    wait = next! < height ? slideMs() : 0
+    height = next!
+  }
 
   let editing = $state(false)
   let draft = $state('')
@@ -42,82 +69,123 @@
   {/key}
 {/snippet}
 
+{#snippet row(player: Player)}
+  {#if player.playing}
+    <span class="badge" transition:slide={{ axis: 'x', duration: slideMs() }}>
+      {#if session.isMe(player.id)}
+        <button
+          class="recolor"
+          aria-label="Change your color"
+          aria-expanded={picking}
+          disabled={!player.color}
+          onclick={() => (picking = !picking)}
+        >
+          {@render badge(player)}
+        </button>
+      {:else}
+        {@render badge(player)}
+      {/if}
+    </span>
+  {/if}
+  {#if !session.isMe(player.id)}
+    <span class="name">{player.name}</span>
+  {:else if editing}
+    <input
+      class="name"
+      aria-label="Your name"
+      maxlength="20"
+      autocomplete="nickname"
+      enterkeyhint="done"
+      bind:value={draft}
+      onblur={() => save(player.name)}
+      onkeydown={(e) => {
+        if (e.key === 'Escape') editing = false
+        else if (e.key === 'Enter') save(player.name)
+      }}
+      {@attach (input) => {
+        input.focus()
+        input.select()
+      }}
+    />
+  {:else}
+    <button class="name mine" aria-label="Edit your name" disabled={!session.connected} onclick={() => edit(player.name)}>
+      {player.name} (you)
+    </button>
+  {/if}
+  {#if session.isHost && session.isMe(player.id)}
+    <!-- Both choices in view, with a highlight that slides to the chosen one -->
+    <button
+      class={['role', !player.playing && 'managing']}
+      role="switch"
+      aria-checked={!player.playing}
+      aria-label="Only manage"
+      disabled={!session.connected}
+      onclick={() => session.setPlaying(!player.playing)}
+    >
+      <span><Gamepad size={20} /></span>
+      <span><Eye size={20} /></span>
+    </button>
+  {/if}
+  {#if player.id === lobby.hostId}
+    <span class="label">Host</span>
+  {:else if session.isHost}
+    <button class="kick" aria-label="Remove {player.name}" disabled={!session.connected} onclick={() => session.kick(player.id)}>
+      <UserX size={20} />
+    </button>
+  {/if}
+{/snippet}
+
 <section>
   <h3>Players</h3>
-  <ul class="players">
-    {#each lobby.players as player (player.id)}
-      <li class={['card', player.id === lobby.hostId && 'host']} in:slide={{ duration: slideMs() }} out:swipeAway={{ gap: 8 }}>
-        {#if player.playing}
-          <span class="badge" transition:slide={{ axis: 'x', duration: slideMs() }}>
-            {#if session.isMe(player.id)}
-              <button
-                class="recolor"
-                aria-label="Change your color"
-                aria-expanded={picking}
-                disabled={!player.color}
-                onclick={() => (picking = !picking)}
-              >
-                {@render badge(player)}
-              </button>
-            {:else}
-              {@render badge(player)}
-            {/if}
-          </span>
-        {/if}
-        {#if !session.isMe(player.id)}
-        <span class="name">{player.name}</span>
-      {:else if editing}
-        <input
-          class="name"
-          aria-label="Your name"
-          maxlength="20"
-          autocomplete="nickname"
-          enterkeyhint="done"
-          bind:value={draft}
-          onblur={() => save(player.name)}
-          onkeydown={(e) => {
-            if (e.key === 'Escape') editing = false
-            else if (e.key === 'Enter') save(player.name)
-          }}
-          {@attach (input) => {
-            input.focus()
-            input.select()
-          }}
-        />
-      {:else}
-        <button class="name mine" aria-label="Edit your name" disabled={!session.connected} onclick={() => edit(player.name)}>
-          {player.name} (you)
-        </button>
-      {/if}
-        {#if session.isHost && session.isMe(player.id)}
-        <!-- Both choices in view, with a highlight that slides to the chosen one -->
-        <button
-          class={['role', !player.playing && 'managing']}
-          role="switch"
-          aria-checked={!player.playing}
-          aria-label="Only manage"
-          disabled={!session.connected}
-          onclick={() => session.setPlaying(!player.playing)}
+  <div class="seats" style:height={height ? `${height}px` : null} style:transition-duration="{slideMs()}ms" style:transition-delay="{wait}ms">
+    <ul class="players" bind:offsetHeight={null, resize}>
+      {#each seats as seat, i (seat.key)}
+        <li
+          class={['card', !seat.player && 'missing', seat.player?.id === lobby.hostId && 'host']}
+          style:grid-row={i + 1}
+          animate:flip={{ duration: slideMs(), delay: slideMs() }}
+          in:arrive={seat}
+          out:depart={seat}
         >
-          <span><Gamepad size={20} /></span>
-          <span><Eye size={20} /></span>
-        </button>
-      {/if}
-        {#if player.id === lobby.hostId}
-          <span class="hidden">Host</span>
-        {:else if session.isHost}
-          <button class="kick" aria-label="Remove {player.name}" disabled={!session.connected} onclick={() => session.kick(player.id)}>
-            <UserX size={20} />
-          </button>
-        {/if}
-      </li>
-    {/each}
-  </ul>
+          {#if seat.player}
+            {@render row(seat.player)}
+          {:else}
+            <span class="seat"></span>
+            <span class="name">Waiting for player</span>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  </div>
 </section>
 
 <style>
   h3 {
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.75rem; /* room for the label over the first row */
+  }
+
+  /* As wide as the screen, so rows are clipped at its edges while sliding */
+  .seats {
+    margin: 0 -1.25rem;
+    padding: 0 1.25rem;
+    overflow-x: clip;
+    transition-property: height;
+  }
+
+  .players {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  li {
+    grid-column: 1;
+  }
+
+  /* A player covers the empty row underneath */
+  li:not(.missing) {
+    position: relative;
+    z-index: 1;
   }
 
   .badge,
@@ -206,18 +274,38 @@
     background: var(--bg);
   }
 
-  /* Drawn inside the row, so it takes no room */
+  /* Outlined, with the label set into the top edge like on a fieldset. The outline is
+     drawn inside the row, so it takes no room */
   .host {
-    box-shadow: inset 0 0 0 2px #fdd835;
+    background: #2b2642;
+    box-shadow: inset 0 0 0 2px #8577c9;
   }
 
-  /* Says "Host" to screen readers, who can't see the border */
-  .hidden {
+  /* Breaks the line: the page behind it above, the row below */
+  .label {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    top: -0.5rem;
+    left: 0.75rem;
+    padding: 0 0.375rem;
+    background: linear-gradient(var(--bg) 50%, #2b2642 50%);
+    color: #b9adf5;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1rem;
+  }
+
+  .missing {
+    border: 2px dashed var(--line);
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .seat {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px dashed var(--line);
+    border-radius: 50%;
   }
 
   .kick {

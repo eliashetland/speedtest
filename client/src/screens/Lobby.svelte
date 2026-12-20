@@ -18,6 +18,11 @@
 
   // Opened from my icon in the player list. Without a color it is always open
   let picking = $state(false)
+  // How far the invite can shrink by scrolling
+  let collapse = $state(0)
+  // The host's bar lies over the page, which leaves this much room for it at the end
+  let bar = $state(0)
+
   let showColors = $derived(session.me?.playing && (picking || !session.me.color))
 
   const owners = (id: ColorId) => lobby.players.filter((p) => p.color === id)
@@ -31,8 +36,9 @@
   }
 </script>
 
-<main class="screen">
-  <RoomInvite code={lobby.code}>
+<!-- Always tall enough to scroll the invite down to its smallest -->
+<main class="screen" style:min-height="calc(100dvh + {collapse}px)" style:padding-bottom={session.isHost ? `${bar}px` : null}>
+  <RoomInvite code={lobby.code} bind:collapse>
     {#snippet left()}
       <LeaveButton />
     {/snippet}
@@ -67,7 +73,7 @@
     <GameSettings {lobby} />
   </section>
 
-  <div class="actions">
+  <div class={['actions', { pinned: session.isHost }]} bind:offsetHeight={null, (height) => (bar = height!)}>
     <ErrorMessage />
     <p class="muted" role="status">
       {#if lobby.ready}
@@ -87,8 +93,22 @@
 </main>
 
 <style>
+  /* The invite starts at the very top, and has its own room above */
+  main {
+    padding-top: 0;
+  }
+
   .actions {
     padding-top: 1.75rem;
+  }
+
+  /* The host's start button is always in reach, over whatever is scrolled behind it */
+  .pinned {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+    background: var(--bg);
   }
 
   /* Groups are set apart by space: more between them than inside them */
