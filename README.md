@@ -75,6 +75,16 @@ CLIENT_ORIGIN=https://you.github.io PORT=3000 npm start
 
 `CLIENT_ORIGIN` is scheme and host only, without a path.
 
+Or with Docker:
+
+```sh
+docker run -d --restart unless-stopped -p 3000:3000 -e CLIENT_ORIGIN=https://you.github.io ghcr.io/eliashetland/speedtest-server
+```
+
+`.github/workflows/pages.yml` pushes that image on every change on `main`. To build it yourself: `docker build -t speedtest-server server`.
+
+The container speaks plain HTTP, so put HTTPS in front of it, such as your host's own or a reverse proxy. Run only one: rooms are kept in memory.
+
 **Client** (any static host):
 
 ```sh
