@@ -5,6 +5,9 @@
   import Zap from '@lucide/svelte/icons/zap'
   import X from '@lucide/svelte/icons/x'
   import type { ColorId, Highlight, Lobby, SlotIndex } from '../../shared/events.ts'
+  import ColorBadge from './ColorBadge.svelte'
+  import ColorIcon from './ColorIcon.svelte'
+  import { ink } from './ink'
   import { shatter, type Shard } from './shatter'
   import { socket } from './socket'
 
@@ -117,9 +120,9 @@
   <header>
     {#if me?.playing}<strong class="time">{seconds}</strong>{/if}
     {#if me?.playing}
-      {#each contestants as player (player.id)}
+      {#each contestants.length > 6 ? contestants.filter((p) => p.id === socket.id) : contestants as player (player.id)}
         <span class="chip">
-          <span class="swatch" style:background={find(player.color)?.hex}></span>
+          <ColorBadge color={find(player.color)} />
           {player.name}: {player.score}
         </span>
       {/each}
@@ -134,8 +137,10 @@
         class="slot"
         aria-label={shown?.name ?? 'Empty'}
         style:background={shown?.hex}
+        style:color={shown && ink(shown.id)}
         onpointerdown={(e) => press(slot, e)}
       >
+        {#if shown}<ColorIcon id={shown.id} size="min(45vw, 20dvh)" />{/if}
         {#if bursts[slot]}
           {#key bursts[slot].id}
             <span class="shards" aria-hidden="true">
@@ -173,7 +178,7 @@
     <ol class="players">
       {#each contestants.toSorted((a, b) => b.score - a.score) as player (player.id)}
         <li class="card">
-          <span class="swatch" style:background={find(player.color)?.hex}></span>
+          <ColorBadge color={find(player.color)} />
           <span class="name">{player.name}</span>
           {#if player.fastest !== null}
             <small class="muted"><Zap size={12} /> {(player.fastest / 1000).toFixed(2)}s</small>
@@ -212,6 +217,15 @@
     font-size: 1.75rem;
   }
 
+  .players {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .players .card {
+    flex: none;
+  }
+
   .big-time {
     padding: 1rem 0 0;
     font-family: var(--display);
@@ -232,8 +246,9 @@
     justify-content: center;
     gap: 0.75rem;
     border-radius: 1rem;
-    /* Readable on every player color */
-    color: var(--bg);
+    /* Readable on light and dark player colors */
+    color: #fff;
+    text-shadow: 0 0 4px #000, 0 0 2px #000;
     font-size: 1.125rem;
     animation: pop 0.3s ease-out;
   }
@@ -267,6 +282,9 @@
   }
 
   .slot {
+    display: grid;
+    place-items: center;
+    min-height: 0;
     position: relative;
     flex: 1;
     border: 2px dashed var(--line);

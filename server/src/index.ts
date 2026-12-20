@@ -23,6 +23,16 @@ const COLORS: Color[] = [
   { id: 'green', name: 'Green', hex: '#43a047' },
   { id: 'purple', name: 'Purple', hex: '#8e24aa' },
   { id: 'orange', name: 'Orange', hex: '#fb8c00' },
+  { id: 'pink', name: 'Pink', hex: '#ff4fa3' },
+  { id: 'cyan', name: 'Cyan', hex: '#00d5ff' },
+  { id: 'lime', name: 'Lime', hex: '#b6ff3b' },
+  { id: 'brown', name: 'Brown', hex: '#8d5524' },
+  { id: 'white', name: 'White', hex: '#ffffff' },
+  { id: 'gray', name: 'Gray', hex: '#8a8f98' },
+  { id: 'navy', name: 'Navy', hex: '#27348b' },
+  { id: 'maroon', name: 'Maroon', hex: '#800f2f' },
+  { id: 'teal', name: 'Teal', hex: '#00897b' },
+  { id: 'lavender', name: 'Lavender', hex: '#c5a3ff' },
 ]
 
 interface Room {

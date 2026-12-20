@@ -1,4 +1,6 @@
-export type ColorId = 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange'
+export type ColorId =
+  | 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange' | 'pink' | 'cyan'
+  | 'lime' | 'brown' | 'white' | 'gray' | 'navy' | 'maroon' | 'teal' | 'lavender'
 
 export type GameType = 'chaos'
 

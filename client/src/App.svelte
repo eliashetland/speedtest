@@ -2,7 +2,6 @@
   import { onMount } from 'svelte'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
-  import Check from '@lucide/svelte/icons/check'
   import UserX from '@lucide/svelte/icons/user-x'
   import Crown from '@lucide/svelte/icons/crown'
   import LogIn from '@lucide/svelte/icons/log-in'
@@ -13,7 +12,10 @@
   import Zap from '@lucide/svelte/icons/zap'
   import type { ColorId, Duration, GameType, Lobby } from '../../shared/events.ts'
   import { goFullscreen } from './fullscreen'
+  import ColorBadge from './ColorBadge.svelte'
+  import ColorIcon from './ColorIcon.svelte'
   import Game from './Game.svelte'
+  import { ink } from './ink'
   import Podium from './Podium.svelte'
   import { roomFromLink } from './room-link'
   import RoomQr from './RoomQr.svelte'
@@ -25,7 +27,7 @@
 
   const durations: Duration[] = [15, 30, 60]
 
-  let duration = $state<Duration>(30)
+  let duration = $state<Duration>(15)
   let timeLeft = $state(0)
   let name = $state('')
   let gameType = $state<GameType>('chaos')
@@ -125,7 +127,7 @@
     }
   }
 
-  const hex = (id: ColorId | null) => lobby?.colors.find((c) => c.id === id)?.hex
+  const colorOf = (id: ColorId | null) => lobby?.colors.find((c) => c.id === id)
 
   function leave() {
     socket.emit('lobby:leave')
@@ -174,7 +176,7 @@
 <svelte:window onbeforeunload={(e) => { if (lobby) e.preventDefault() }} />
 
 {#snippet leaveButton()}
-  <button class="btn ghost" onclick={leave}>Leave room <LogOut size={20} /></button>
+  <button class="btn danger" onclick={leave}>Leave room <LogOut size={20} /></button>
 {/snippet}
 
 {#snippet alert()}
@@ -196,7 +198,7 @@
         {#each contestants.toSorted((a, b) => b.score - a.score).slice(3) as player (player.id)}
           <li class={["card", player.id === socket.id && "mine"]}>
             <span class="rank">{contestants.filter((p) => p.score > player.score).length + 1}</span>
-            <span class="swatch" style:background={hex(player.color)}></span>
+            <ColorBadge color={colorOf(player.color)} />
             <span class="name">{player.name}{player.id === socket.id ? ' (you)' : ''}</span>
             <strong class="score">{player.score}</strong>
           </li>
@@ -230,7 +232,7 @@
       {#each lobby.players as player (player.id)}
         <li class="card">
           {#if player.playing}
-            <span class={["swatch", !player.color && "empty"]} style:background={hex(player.color)}></span>
+            <ColorBadge color={colorOf(player.color)} />
           {/if}
           <span class="name">{player.name}{player.id === socket.id ? ' (you)' : ''}</span>
           {#if !player.playing}<span class="muted">Managing</span>{/if}
@@ -279,12 +281,13 @@
         <button
           class="color"
           style:background={color.hex}
+          style:color={ink(color.id)}
           aria-label={color.name}
           aria-pressed={me?.color === color.id}
           disabled={!connected || (owner && owner.id !== me?.id)}
           onclick={() => pick(color.id)}
         >
-          {#if me?.color === color.id}<Check size={32} strokeWidth={3} />{/if}
+          <ColorIcon id={color.id} size={32} />
         </button>
       {/each}
     </div>

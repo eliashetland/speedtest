@@ -119,9 +119,10 @@ form {
   border-color: #fff;
 }
 
-.ghost {
+.danger {
   background: transparent;
-  color: var(--muted);
+  border-color: #ff5c5c;
+  color: #ff5c5c;
 }
 
 .btn:active:not(:disabled),
@@ -274,30 +275,19 @@ legend {
   color: #fdd835;
 }
 
-.swatch {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-}
-
-.swatch.empty {
-  border: 2px dashed var(--muted);
-}
-
 .colors {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.75rem;
 }
 
 .color {
   display: grid;
   place-items: center;
-  height: 4.5rem;
+  height: 3.75rem;
   border: 0;
   border-radius: 1rem;
-  color: var(--bg);
+  color: #fff;
 }
 
 .color[aria-pressed='true'] {

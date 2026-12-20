@@ -1,6 +1,7 @@
 <script lang="ts">
   import confetti from 'canvas-confetti'
   import { onMount } from 'svelte'
+  import ColorBadge from './ColorBadge.svelte'
   import type { Color, Player } from '../../shared/events.ts'
 
   let { players, colors, myId }: { players: Player[]; colors: Color[]; myId?: string } = $props()
@@ -44,6 +45,7 @@
         <strong class="score">{player.score}</strong>
         <div class="bar" style:height="{(player.score / max) * 80}%" style:background={hex(player)}></div>
       </div>
+      <ColorBadge color={colors.find((c) => c.id === player.color)} />
       <span class="place">{place(player)}.</span>
       <span class={["name", player.id === myId && "mine"]}>{player.name}{player.id === myId ? ' (you)' : ''}</span>
       {#if player.fastest !== null}
