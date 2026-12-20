@@ -2,7 +2,7 @@
   import confetti from 'canvas-confetti'
   import { onMount } from 'svelte'
   import ColorBadge from './ColorBadge.svelte'
-  import type { Color, Player } from '../../shared/events.ts'
+  import type { Color, Player } from '../../../shared/events.ts'
 
   let { players, colors, myId }: { players: Player[]; colors: Color[]; myId?: string } = $props()
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Color, Duel, Player } from '../../shared/events.ts'
-  import ColorBadge from './ColorBadge.svelte'
+  import type { Color, Duel, Player } from '../../../../shared/events.ts'
+  import ColorBadge from '../../components/ColorBadge.svelte'
 
   let { duel, players, colors }: { duel: Duel; players: Player[]; colors: Color[] } = $props()
 

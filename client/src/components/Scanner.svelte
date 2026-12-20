@@ -1,6 +1,6 @@
 <script lang="ts">
   import QrScanner from 'qr-scanner'
-  import { roomFromLink } from './room-link'
+  import { roomFromLink } from '../lib/room-link'
 
   let { onscan }: { onscan: (code: string) => void } = $props()
   let failed = $state(false)

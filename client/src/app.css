@@ -1,4 +1,4 @@
-/* Designed for phones in portrait only */
+/* Styles used by several components. Designed for phones in portrait only */
 :root {
   --bg: #0d0d14;
   --surface: #1b1b27;
@@ -41,15 +41,6 @@ h2 {
   text-align: center;
 }
 
-h1 {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  font-size: clamp(2rem, 10.5vw, 3rem);
-  font-weight: 800;
-}
-
 h2 {
   font-size: 1.5rem;
 }
@@ -68,11 +59,6 @@ legend,
   gap: 1.25rem;
   min-height: 100dvh;
   padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
-}
-
-.home {
-  justify-content: center;
-  gap: 3.5rem;
 }
 
 .stack,
@@ -125,25 +111,12 @@ form {
   color: #ff5c5c;
 }
 
-.btn:active:not(:disabled),
-.color:active:not(:disabled) {
+.btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 
 button:disabled {
   opacity: 0.35;
-}
-
-.back {
-  position: absolute;
-  top: max(1rem, env(safe-area-inset-top));
-  left: 0.75rem;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 0;
-  background: transparent;
 }
 
 .field {
@@ -168,16 +141,8 @@ button:disabled {
   border-color: #fff;
 }
 
-input.code {
-  text-transform: uppercase;
-}
-
 .code {
   letter-spacing: 0.2em;
-}
-
-h2.code {
-  font-size: 2.5rem;
 }
 
 .muted {
@@ -254,10 +219,6 @@ legend {
   background: var(--surface);
 }
 
-.card.mine {
-  font-weight: 800;
-}
-
 .name {
   flex: 1;
   overflow: hidden;
@@ -265,58 +226,6 @@ legend {
   white-space: nowrap;
 }
 
-.rank,
 .score {
   font-family: var(--display);
-}
-
-.host {
-  display: flex;
-  color: #fdd835;
-}
-
-.colors {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.75rem;
-}
-
-.color {
-  display: grid;
-  place-items: center;
-  height: 3.75rem;
-  border: 0;
-  border-radius: 1rem;
-  color: #fff;
-}
-
-.color[aria-pressed='true'] {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-
-.kick {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-right: -0.75rem;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-}
-
-.stepper {
-  display: grid;
-  grid-template-columns: 4rem 1fr 4rem;
-  align-items: center;
-  margin-block: 0.5rem;
-  font-family: var(--display);
-  font-size: 1.75rem;
-}
-
-.stepper .btn {
-  justify-content: center;
-  padding: 0;
-  font-size: 1.5rem;
 }

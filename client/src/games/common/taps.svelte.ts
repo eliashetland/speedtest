@@ -1,0 +1,81 @@
+// Your two slots: what they show, and what happens when you tap one.
+// A tap shows its effect right away, without waiting for the server.
+import type { ColorId, Player, SlotIndex } from '../../../../shared/events.ts'
+import { socket } from '../../lib/socket'
+import { shatter, type Shard } from './shatter'
+
+interface Burst {
+  id: number
+  color: ColorId
+  /** The server has emptied the slot */
+  confirmed: boolean
+  shards: Shard[]
+}
+
+export type Slots = Player['slots']
+
+// Create this while a component is being set up, since it uses effects
+export class Taps {
+  bursts = $state<[Burst | null, Burst | null]>([null, null])
+  #slots: () => Slots
+  #burstId = 0
+  /** When each slot's color appeared on this screen */
+  #shownAt: [number | null, number | null] = [null, null]
+  #seen: Slots = [null, null]
+
+  constructor(slots: () => Slots) {
+    this.#slots = slots
+
+    $effect(() => {
+      for (const slot of [0, 1] as const) {
+        const color = this.#slots()[slot]
+        if (color === this.#seen[slot]) continue
+        this.#seen[slot] = color
+        this.#shownAt[slot] = null
+        // Start the clock when the browser draws the color, not when the message arrives
+        if (color) requestAnimationFrame((time) => (this.#shownAt[slot] = time))
+      }
+    })
+
+    // A new color in a slot replaces whatever is left of the old one
+    $effect(() => {
+      for (const slot of [0, 1] as const) {
+        const burst = this.bursts[slot]
+        if (!burst) continue
+        const current = this.#slots()[slot]
+        if (!current) burst.confirmed = true
+        else if (current !== burst.color || burst.confirmed) this.bursts[slot] = null
+      }
+    })
+  }
+
+  /** Tapped, but the server's answer has not arrived yet */
+  #pending(slot: SlotIndex) {
+    const burst = this.bursts[slot]
+    return burst && !burst.confirmed && this.#slots()[slot] === burst.color ? burst.color : null
+  }
+
+  /** What a slot shows: nothing while its tapped color is waiting for the server */
+  visible(slot: SlotIndex) {
+    return this.#pending(slot) ? null : this.#slots()[slot]
+  }
+
+  /** Counts my own taps before the server does. It is the server's score again once it answers */
+  score(player: Player) {
+    return player.score + ([0, 1] as const).filter((slot) => this.#pending(slot) === player.color).length
+  }
+
+  press(slot: SlotIndex, event: PointerEvent & { currentTarget: HTMLElement }) {
+    const color = this.visible(slot)
+    if (!color) return
+    // The cracks start under the finger
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - box.left) / box.width) * 100
+    const y = ((event.clientY - box.top) / box.height) * 100
+    this.bursts[slot] = { id: ++this.#burstId, color, confirmed: false, shards: shatter(x, y) }
+
+    const since = this.#shownAt[slot]
+    socket.emit('game:press', slot, color, since === null ? null : Math.max(0, event.timeStamp - since))
+    navigator.vibrate?.(15)
+  }
+}

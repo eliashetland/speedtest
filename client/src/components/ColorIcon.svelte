@@ -15,7 +15,7 @@
   import Cherry from '@lucide/svelte/icons/cherry'
   import Turtle from '@lucide/svelte/icons/turtle'
   import Rocket from '@lucide/svelte/icons/rocket'
-  import type { ColorId } from '../../shared/events.ts'
+  import type { ColorId } from '../../../shared/events.ts'
 
   let { id, size = 24 }: { id: ColorId; size?: number | string } = $props()
 

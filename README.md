@@ -2,6 +2,41 @@
 
 Realtime lobby game. `client/` and `server/` are standalone projects (Node 22.18+). `shared/` holds types for development only.
 
+## Where things are
+
+```
+server/src/
+  index.ts          starts the server
+  handlers/         one function per message from a phone: lobby.ts, match.ts
+  games/chaos/      Chaos rules
+  games/duel/       Duel rules, and who meets whom
+  games/board.ts    the colored slots on the screens
+  rooms.ts          what a room holds
+  membership.ts     creating, entering and leaving rooms
+  config.ts         colors and player limits
+
+client/src/
+  App.svelte        picks which screen to show
+  screens/          one file per screen
+  components/       pieces used by the screens
+  games/chaos/      Chaos screen and settings
+  games/duel/       Duel screen and settings
+  games/common/     what both games use: the tap slots, shatter effect, scoreboard
+  lib/session.svelte.ts   the app's state and everything it sends to the server
+
+shared/events.ts    the messages between phone and server
+```
+
+A tap travels: `games/common/taps.svelte.ts` → `handlers/match.ts` → the game's `tapped` → `lib/session.svelte.ts`.
+
+## Add a game
+
+1. Add its name to `GameType` in `shared/events.ts`.
+2. Server: create `games/<name>/` with an object matching `games/types.ts`, and list it in `games/index.ts` and `GAME_TYPES` in `config.ts`.
+3. Client: create its screen in `games/<name>/`, then add it to `games/GameScreen.svelte`, `components/StartGame.svelte` and `lib/options.ts`.
+
+A game with its own settings or state also needs them in `StartOptions` and `Room`.
+
 ## Run locally
 
 In two terminals:
@@ -41,4 +76,4 @@ Upload `client/dist/`. GitHub Pages uses HTTPS, so the server URL must be HTTPS 
 
 ## Events
 
-`shared/events.ts` types the Socket.IO events for both sides. Only import it with `import type`, so that neither app needs it at runtime. Put no runtime code there.
+Only import `shared/events.ts` with `import type`, so neither app needs it when running. Put no code there that runs.

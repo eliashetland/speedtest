@@ -1,0 +1,66 @@
+// Starting, tapping and ending, for whichever game the room is playing
+import { MIN_PLAYERS } from '../config.ts'
+import { clearBoard, finish } from '../games/board.ts'
+import { games } from '../games/index.ts'
+import type { GameSocket } from '../io.ts'
+import { active, broadcast, findRoom } from '../rooms.ts'
+import { asHost } from './validate.ts'
+
+export function matchHandlers(socket: GameSocket) {
+  socket.on('game:start', (options, reply) => {
+    if (typeof reply !== 'function') return
+    const found = asHost(socket, reply, 'Only the host can start')
+    if (!found) return
+    const { room } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    const players = active(room)
+    if (players.length < MIN_PLAYERS || players.some((p) => p.color === null)) {
+      return reply({ ok: false, error: 'Not everyone is ready' })
+    }
+    const game = games[room.gameType]
+    const settings = options ?? {}
+    const error = game.check(settings, players.length)
+    if (error) return reply({ ok: false, error })
+
+    room.phase = 'playing'
+    for (const player of players) {
+      player.score = 0
+      player.fastest = null
+    }
+    clearBoard(room)
+    reply({ ok: true })
+    game.start(room, settings)
+  })
+
+  socket.on('game:press', (slot, color, phoneMs) => {
+    if (slot !== 0 && slot !== 1) return
+    const found = findRoom(socket)
+    if (!found || found.room.phase !== 'playing') return
+    const { room, player } = found
+    // Ignore taps on a slot whose color has changed since the player saw it
+    if (!color || player.slots[slot] !== color) return
+    const owner = [...room.players.values()].find((p) => p.color === color)
+    if (!owner) return
+
+    // Use the phone's own timing, which leaves out the network. It can't be longer
+    // than the time the server saw pass.
+    const elapsed = Date.now() - (room.placedAt.get(color) ?? Date.now())
+    const timed = typeof phoneMs === 'number' && phoneMs >= 0 && phoneMs <= elapsed
+    const ms = timed ? Math.round(phoneMs) : elapsed
+
+    owner.score++
+    owner.fastest = Math.min(owner.fastest ?? ms, ms)
+    games[room.gameType].tapped(room, { player, slot, color, owner, ms })
+  })
+
+  // Host only: back to the lobby
+  socket.on('game:end', (reply) => {
+    if (typeof reply !== 'function') return
+    const found = asHost(socket, reply, 'Only the host can end the game')
+    if (!found) return
+    finish(found.room)
+    found.room.phase = 'lobby'
+    reply({ ok: true })
+    broadcast(found.room)
+  })
+}

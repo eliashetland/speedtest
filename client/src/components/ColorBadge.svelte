@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { Color } from '../../shared/events.ts'
+  import type { Color } from '../../../shared/events.ts'
   import ColorIcon from './ColorIcon.svelte'
-  import { ink } from './ink'
+  import { ink } from '../lib/ink'
 
   // Without a color it shows as an empty, dashed circle
   let { color }: { color?: Color } = $props()

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { toDataURL } from 'qrcode'
-  import { roomLink } from './room-link'
+  import { roomLink } from '../lib/room-link'
 
   let { code }: { code: string } = $props()
 </script>

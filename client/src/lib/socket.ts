@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client'
-import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/events.ts'
+import type { ClientToServerEvents, ServerToClientEvents } from '../../../shared/events.ts'
 
 // Set VITE_SERVER_URL when building for production.
 // In "lan" mode the dev server forwards to the game server, so the page's own address is used.
