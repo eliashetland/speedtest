@@ -83,6 +83,8 @@ VITE_SERVER_URL=https://your-game-server.example.com npm run build
 
 Upload `client/dist/`. GitHub Pages uses HTTPS, so the server URL must be HTTPS too.
 
+For GitHub Pages, `.github/workflows/pages.yml` does this on every push to `main`. Set it up once: under Settings → Pages choose "GitHub Actions" as the source, and add a repository variable `VITE_SERVER_URL` under Settings → Secrets and variables → Actions.
+
 ## Events
 
 Only import `shared/events.ts` with `import type`, so neither app needs it when running. Put no code there that runs.

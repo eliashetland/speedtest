@@ -1,0 +1,50 @@
+# Builds the client and publishes it to GitHub Pages. The server is deployed separately.
+# Set up once: Settings → Pages → Source "GitHub Actions", and a repository variable
+# VITE_SERVER_URL with the server's https address (Settings → Secrets and variables → Actions)
+name: Deploy client
+
+on:
+  push:
+    branches: [main]
+    paths: [client/**, shared/**, .github/workflows/pages.yml]
+  # Run by hand, for example after changing the server's address
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: client
+    env:
+      VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      # Without it the published page would look for a server next to itself
+      - name: Require the server address
+        run: test -n "$VITE_SERVER_URL" || { echo "::error::Set the repository variable VITE_SERVER_URL"; exit 1; }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: client/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
