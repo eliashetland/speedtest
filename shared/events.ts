@@ -121,8 +121,6 @@ export interface Bomb extends Survival {
   /** Lives left by player id */
   lives: Record<string, number>
   holderId: string | null
-  /** The half of the holder's screen the bomb is on */
-  slot: SlotIndex
   /** Counts handovers, so a late tap can be told apart */
   passes: number
 }
@@ -226,7 +224,8 @@ export interface ClientToServerEvents {
   'game:start': (options: StartOptions, reply: (result: Result) => void) => void
   /** A null color is a tap on an empty half. `ms` is the time from the color showing to the tap, or null if unknown */
   'game:press': (slot: SlotIndex, color: Slot, ms: number | null) => void
-  /** `pass` is the handover being answered. `targetId` is only used in targeted mode */
+  /** `pass` is the handover being answered. `targetId` is only used in targeted mode, where null
+      means someone at random */
   'bomb:pass': (pass: number, targetId: string | null) => void
   /** `ms` is timed on the phone. Null means the screen wasn't green yet */
   'reflex:tap': (round: number, ms: number | null) => void

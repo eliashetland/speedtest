@@ -73,19 +73,17 @@
       <RoundCard {lobby} survival={bomb} />
     </div>
   {:else if holding}
-    <!-- The bomb takes one half, and in targeted mode the targets take the other -->
-    <div class={['halves', bomb.slot === 1 && 'flipped']}>
-      {#if bomb.mode === 'order'}
-        <button class="half bomb" aria-label="Pass the bomb" onpointerdown={() => pass(null)}>
-          <BombIcon size="min(45vw, 20dvh)" />
-        </button>
-        <div class="half empty"></div>
-      {:else}
-        <div class="half bomb" role="img" aria-label="You have the bomb">
-          <BombIcon size="min(45vw, 20dvh)" />
-        </div>
+    <!-- The bomb is always in the lower half. In targeted mode the targets take the upper one,
+         and tapping the bomb itself sends it to someone at random -->
+    <div class="halves">
+      {#if bomb.mode === 'targeted'}
         <Targets players={alive.filter((p) => !session.isMe(p.id))} onpick={pass} />
+      {:else}
+        <div class="half empty"></div>
       {/if}
+      <button class="half bomb" aria-label={bomb.mode === 'order' ? 'Pass the bomb' : 'Pass the bomb to someone at random'} onpointerdown={() => pass(null)}>
+        <BombIcon size="min(45vw, 20dvh)" />
+      </button>
     </div>
   {:else}
     <div class="middle" role="status">
@@ -115,10 +113,6 @@
     flex-direction: column;
     gap: 0.75rem;
     min-height: 0;
-  }
-
-  .flipped {
-    flex-direction: column-reverse;
   }
 
   .half {

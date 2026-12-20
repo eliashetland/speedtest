@@ -42,7 +42,7 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
     icon: BombIcon,
     rules: [
       'Got the bomb? Pass it on before it blows, or lose a life.',
-      'Random order: tap the bomb. Targeted: tap who gets it.',
+      'Random order: tap the bomb. Targeted: tap who gets it, or the bomb for anyone.',
       'No lives left and you’re out. Last one standing wins.',
     ],
   },

@@ -1,6 +1,6 @@
 // Bomb: pass it on before the hidden fuse runs out. Whoever holds it then loses a life, and
 // is out when there are none left.
-import type { Bomb, Player, SlotIndex } from '../../../../shared/events.ts'
+import type { Bomb, Player } from '../../../../shared/events.ts'
 import { BOMB_LIVES } from '../../config.ts'
 import { active, broadcast, type Room } from '../../rooms.ts'
 import { finish } from '../board.ts'
@@ -24,7 +24,6 @@ const shuffle = (ids: string[]) =>
 
 function give(bomb: Bomb, playerId: string) {
   bomb.holderId = playerId
-  bomb.slot = (Math.random() < 0.5 ? 0 : 1) as SlotIndex
   bomb.passes++
 }
 
@@ -75,8 +74,10 @@ export function passBomb(room: Room, player: Player, pass: number, targetId: unk
   if (bomb.stage !== 'live' || bomb.holderId !== player.id || bomb.passes !== pass) return
 
   let next: string | undefined
+  const others = bomb.aliveIds.filter((id) => id !== player.id)
   if (bomb.mode === 'order') next = state.order[(state.order.indexOf(player.id) + 1) % state.order.length]
-  else next = bomb.aliveIds.find((id) => id === targetId && id !== player.id)
+  else if (targetId === null) next = others[Math.floor(Math.random() * others.length)]
+  else next = others.find((id) => id === targetId)
   if (!next) return
 
   give(bomb, next)
@@ -90,7 +91,7 @@ export const bomb: Game = {
 
   start(room, { lives }) {
     const aliveIds = active(room).map((p) => p.id)
-    const current: Bomb = { mode: room.bombMode, maxLives: lives, lives: Object.fromEntries(aliveIds.map((id) => [id, lives])), round: 0, aliveIds, stage: 'ready', outId: null, holderId: null, slot: 0, passes: 0 }
+    const current: Bomb = { mode: room.bombMode, maxLives: lives, lives: Object.fromEntries(aliveIds.map((id) => [id, lives])), round: 0, aliveIds, stage: 'ready', outId: null, holderId: null, passes: 0 }
     room.bomb = { current, order: [] }
     startRound(room)
   },
