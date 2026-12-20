@@ -9,6 +9,12 @@ export function roomLink(code: string) {
   return `${url.origin}${url.pathname}?room=${encodeURIComponent(code)}`
 }
 
+// The address to type in, for those who don't scan. With the path, for a site that is not at the root
+export function pageAddress(link: string) {
+  const { host, pathname } = new URL(link)
+  return host + pathname.replace(/\/$/, '')
+}
+
 export function roomFromLink(link: string) {
   try {
     return new URL(link).searchParams.get('room') ?? ''

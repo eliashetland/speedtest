@@ -12,7 +12,7 @@
   import PlayerList from '../components/PlayerList.svelte'
   import PrivacyToggle from '../components/PrivacyToggle.svelte'
   import StartGame from '../components/StartGame.svelte'
-  import { roomLink } from '../lib/room-link'
+  import { pageAddress, roomLink } from '../lib/room-link'
   import { session } from '../lib/session.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
@@ -33,7 +33,7 @@
     {#await toDataURL(link, { width: 960, margin: 2 }) then src}
       <img {src} alt="QR code for joining this room" />
     {/await}
-    <p class="muted">or open <strong>{new URL(link).host}</strong> and type</p>
+    <p class="muted">or open <strong>{pageAddress(link)}</strong> and type</p>
     <h2 class="code">{lobby.code}</h2>
     <p class="count"><strong>{session.contestants.length}</strong> {session.contestants.length === 1 ? 'player' : 'players'} in</p>
   </section>
