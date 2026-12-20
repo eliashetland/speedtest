@@ -4,7 +4,7 @@
   import TrendingUp from '@lucide/svelte/icons/trending-up'
   import Zap from '@lucide/svelte/icons/zap'
   import X from '@lucide/svelte/icons/x'
-  import type { ColorId, Highlight, Lobby, SlotIndex } from '../../shared/events.ts'
+  import type { ColorId, Highlight, Lobby, Player, SlotIndex } from '../../shared/events.ts'
   import ColorBadge from './ColorBadge.svelte'
   import ColorIcon from './ColorIcon.svelte'
   import { ink } from './ink'
@@ -87,11 +87,18 @@
   let bursts = $state<[Burst | null, Burst | null]>([null, null])
   let burstId = 0
 
-  // What a slot shows: nothing while its tapped color is waiting for the server
-  function visible(slot: SlotIndex) {
+  // Tapped, but the server's answer has not arrived yet
+  function pending(slot: SlotIndex) {
     const burst = bursts[slot]
-    return burst && !burst.confirmed && slots[slot] === burst.color ? null : slots[slot]
+    return burst && !burst.confirmed && slots[slot] === burst.color ? burst.color : null
   }
+
+  // What a slot shows: nothing while its tapped color is waiting for the server
+  const visible = (slot: SlotIndex) => (pending(slot) ? null : slots[slot])
+
+  // Counts my own taps before the server does. It is the server's score again once it answers
+  const score = (player: Player) =>
+    player.score + ([0, 1] as const).filter((slot) => pending(slot) === player.color).length
 
   // A new color in a slot replaces whatever is left of the old one
   $effect(() => {
@@ -113,6 +120,7 @@
     const y = ((event.clientY - box.top) / box.height) * 100
     bursts[slot] = { id: ++burstId, color, confirmed: false, shards: shatter(x, y) }
     socket.emit('game:press', slot, color)
+    navigator.vibrate?.(15)
   }
 </script>
 
@@ -123,7 +131,7 @@
       {#each contestants.length > 6 ? contestants.filter((p) => p.id === socket.id) : contestants as player (player.id)}
         <span class="chip">
           <ColorBadge color={find(player.color)} />
-          {player.name}: {player.score}
+          {player.name}: {score(player)}
         </span>
       {/each}
     {/if}
@@ -146,10 +154,9 @@
             <span class="shards" aria-hidden="true">
               {#each bursts[slot].shards as shard, i (i)}
                 <span
-                  style:background={find(bursts[slot].color)?.hex}
+                  style:background="color-mix(in srgb, {find(bursts[slot].color)?.hex}, {shard.shade > 1 ? '#fff' : '#000'} {Math.abs(shard.shade - 1) * 70}%)"
                   style:clip-path={shard.clip}
                   style:transform-origin={shard.origin}
-                  style:filter="brightness({shard.shade})"
                   style:--x="{shard.x}%"
                   style:--y="{shard.y}%"
                   style:--turn="{shard.turn}deg"
@@ -308,6 +315,7 @@
     inset: 0;
     border-radius: 2rem;
     animation: break 0.4s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+    will-change: transform, opacity;
   }
 
   @keyframes break {

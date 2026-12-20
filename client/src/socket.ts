@@ -8,4 +8,7 @@ const url =
     ? location.origin
     : import.meta.env.VITE_SERVER_URL || `http://${location.hostname}:3000`
 
-export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(url)
+export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(url, {
+  // Skip the slower HTTP polling that Socket.IO otherwise starts with
+  transports: ['websocket'],
+})

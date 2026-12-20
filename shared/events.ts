@@ -50,6 +50,14 @@ export type Highlight =
   | { kind: 'streak'; playerId: string; count: number }
   | { kind: 'comeback' | 'lead'; playerId: string }
 
+/** What one tap changed. Much smaller than a full lobby update */
+export interface Tap {
+  scorerId: string
+  score: number
+  fastest: number
+  changes: { playerId: string; slot: SlotIndex; color: ColorId | null }[]
+}
+
 export interface ClientToServerEvents {
   'lobby:create': (name: string, gameType: GameType, reply: (result: CreateResult) => void) => void
   'lobby:join': (name: string, code: string, reply: (result: Result) => void) => void
@@ -70,6 +78,7 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'lobby:update': (lobby: Lobby) => void
+  'game:tap': (tap: Tap) => void
   'game:highlight': (highlight: Highlight) => void
   /** Sent to a player the host removed */
   'lobby:kicked': () => void

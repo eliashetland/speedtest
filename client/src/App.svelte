@@ -10,7 +10,7 @@
   import Plus from '@lucide/svelte/icons/plus'
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw'
   import Zap from '@lucide/svelte/icons/zap'
-  import type { ColorId, Duration, GameType, Lobby } from '../../shared/events.ts'
+  import type { ColorId, Duration, GameType, Lobby, Tap } from '../../shared/events.ts'
   import { goFullscreen } from './fullscreen'
   import ColorBadge from './ColorBadge.svelte'
   import ColorIcon from './ColorIcon.svelte'
@@ -160,13 +160,26 @@
       error = 'The host removed you from the room'
     }
 
+    // During a game only the changes are sent
+    const onTap = (tap: Tap) => {
+      const find = (id: string) => lobby?.players.find((p) => p.id === id)
+      const scorer = find(tap.scorerId)
+      if (scorer) Object.assign(scorer, { score: tap.score, fastest: tap.fastest })
+      for (const { playerId, slot, color } of tap.changes) {
+        const player = find(playerId)
+        if (player) player.slots[slot] = color
+      }
+    }
+
     socket.on('lobby:update', onUpdate)
+    socket.on('game:tap', onTap)
     socket.on('lobby:kicked', onKicked)
 
     return () => {
       socket.off('connect', onConnect)
       socket.off('disconnect', onDisconnect)
       socket.off('lobby:update', onUpdate)
+      socket.off('game:tap', onTap)
       socket.off('lobby:kicked', onKicked)
     }
   })

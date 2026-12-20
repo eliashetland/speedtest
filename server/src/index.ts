@@ -1,5 +1,5 @@
 import { Server, type Socket } from 'socket.io'
-import type { ClientToServerEvents, Color, ColorId, Duration, GameType, Highlight, Phase, Player, SlotIndex, ServerToClientEvents } from '../../shared/events.ts'
+import type { ClientToServerEvents, Color, ColorId, Duration, GameType, Highlight, Phase, Player, SlotIndex, Tap, ServerToClientEvents } from '../../shared/events.ts'
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>
 
@@ -87,6 +87,7 @@ function place(room: Room, color: ColorId, avoid?: { player: Player; slot: SlotI
   if (!target) return
   target.player.slots[target.slot] = color
   room.placedAt.set(color, Date.now())
+  return target
 }
 
 // Updates the stats after a point and returns the most notable thing about it, if any
@@ -266,8 +267,10 @@ io.on('connection', (socket) => {
     const moment = highlight(room, owner)
     if (moment && !room.players.get(room.hostId)?.playing) io.to(room.hostId).emit('game:highlight', moment)
     player.slots[slot] = null
-    place(room, color, { player, slot })
-    broadcast(code)
+    const target = place(room, color, { player, slot })
+    const changes: Tap['changes'] = [{ playerId: player.id, slot, color: null }]
+    if (target) changes.push({ playerId: target.player.id, slot: target.slot, color })
+    io.to(code).emit('game:tap', { scorerId: owner.id, score: owner.score, fastest: owner.fastest!, changes })
   })
 
   socket.on('game:end', (reply) => {
