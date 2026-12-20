@@ -25,6 +25,7 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
       'Two players at a time. Both colors show up on one phone.',
       'Whoever’s color is tapped first gets the point.',
       'Most points wins.',
+      'Ties for the top three are played off.',
     ],
   },
   'last-standing': {
@@ -40,9 +41,9 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
     name: 'Bomb',
     icon: BombIcon,
     rules: [
-      'Got the bomb? Pass it on before it blows.',
+      'Got the bomb? Pass it on before it blows, or lose a life.',
       'Random order: tap the bomb. Targeted: tap who gets it.',
-      'Last one standing wins.',
+      'No lives left and you’re out. Last one standing wins.',
     ],
   },
   reflex: {

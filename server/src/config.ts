@@ -1,5 +1,5 @@
 // Settings you may want to tweak
-import type { BombMode, BombPhones, Color, Duration, GameType } from '../../shared/events.ts'
+import type { BombMode, Color, Duration, GameType, Lives } from '../../shared/events.ts'
 
 /** How long each step before a game is on screen */
 export const INTRO_MS = { rules: 6000, place: 4000, countdown: 3000 }
@@ -19,7 +19,6 @@ export const DURATIONS: Duration[] = [15, 30, 60] // seconds, for Chaos and Solo
 /** In Solo, the chance that the one mine is out each time the icon moves */
 export const MINE_CHANCE = 0.7
 
-export const BOMB_PHONES: BombPhones[] = ['own', 'random']
 export const BOMB_MODES: BombMode[] = ['order', 'targeted']
 export const GAME_TYPES: GameType[] = ['chaos', 'duel', 'last-standing', 'bomb', 'reflex', 'solo']
 
@@ -42,3 +41,4 @@ export const COLORS: Color[] = [
   { id: 'teal', name: 'Teal', hex: '#00897b' },
   { id: 'lavender', name: 'Lavender', hex: '#c5a3ff' },
 ]
+export const BOMB_LIVES: Lives[] = [1, 3, 5]

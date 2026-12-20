@@ -1,7 +1,7 @@
 <!-- A number between − and +, which can also be tapped and typed -->
 <script lang="ts">
   import { flushSync } from 'svelte'
-  import { slideMs } from '../lib/motion'
+  import RollingNumber from './RollingNumber.svelte'
 
   interface Props {
     /** Names the field, like "Duels per player" */
@@ -38,22 +38,6 @@
     const typed = Number.parseInt(draft, 10)
     if (!Number.isNaN(typed)) onchange(Math.min(max, Math.max(min, typed)))
   }
-
-  // Which way the number last went, noted before the page shows the new one
-  // svelte-ignore state_referenced_locally
-  let last = value
-  let up = 1
-  $effect.pre(() => {
-    if (value === last) return
-    up = value > last ? 1 : -1
-    last = value
-  })
-
-  // Like a scoreboard: going up, the old number leaves at the top and the new one comes
-  // from underneath. Going down, the other way around
-  const roll = (side: number) => ({ duration: slideMs() && 90, css: (_: number, u: number) => `translate: 0 ${u * side * 100}%;` })
-  const rollIn = (_: Element) => roll(up)
-  const rollOut = (_: Element) => roll(-up)
 </script>
 
 <div class="stepper">
@@ -77,9 +61,7 @@
     />
   {:else}
     <button type="button" class="count" aria-label="{show(value)} {noun}, type another number" onclick={edit}>
-      {#key value}
-        <span in:rollIn out:rollOut>{show(value)}</span>
-      {/key}
+      <RollingNumber {value} shown={show(value)} />
     </button>
   {/if}
   <button type="button" class="btn secondary" aria-label="More {noun}" disabled={value >= max} onclick={() => onchange(value + step)}>+</button>
@@ -112,15 +94,9 @@
     border-radius: 0.5rem;
   }
 
-  /* The old and new number share one spot, and are cut off outside it */
   .count {
     display: grid;
-    overflow: hidden;
-    line-height: 1.5;
-  }
-
-  .count span {
-    grid-area: 1 / 1;
+    justify-items: stretch;
   }
 
   .stepper .btn {

@@ -1,8 +1,8 @@
-<!-- How the bomb is passed, for the host to pick -->
+<!-- How the bomb is passed and how many lives there are, for the host to pick -->
 <script lang="ts">
   import { optionIcons } from '../../lib/option-icons'
-  import type { BombMode, BombPhones, Lobby } from '../../../../shared/events.ts'
-  import { bombModes, bombPhones } from '../../lib/options'
+  import type { BombMode, Lobby } from '../../../../shared/events.ts'
+  import { bombLives, bombModes } from '../../lib/options'
   import { session } from '../../lib/session.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
@@ -17,12 +17,10 @@
     </label>
   {/each}
 </fieldset>
+
 <fieldset class="segmented">
-  <legend><optionIcons.phones size={16} />Where the bomb shows up</legend>
-  {#each Object.entries(bombPhones) as [id, name] (id)}
-    <label>
-      <input type="radio" name="bomb-phones" checked={lobby.bombPhones === id} onchange={() => session.setBombPhones(id as BombPhones)} />
-      {name}
-    </label>
+  <legend><optionIcons.lives size={16} />Lives</legend>
+  {#each bombLives as lives (lives)}
+    <label><input type="radio" bind:group={session.lives} value={lives} /> {lives}</label>
   {/each}
 </fieldset>

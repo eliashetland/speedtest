@@ -1,5 +1,6 @@
 // Your two slots: what they show, and what happens when you tap one.
 // A tap shows its effect right away, without waiting for the server.
+import confetti from 'canvas-confetti'
 import type { ColorId, Player, Slot, SlotIndex } from '../../../../shared/events.ts'
 import { socket } from '../../lib/socket'
 import { shatter, type Shard } from './shatter'
@@ -10,6 +11,22 @@ interface Burst {
   /** The server has emptied the slot */
   confirmed: boolean
   shards: Shard[]
+}
+
+// A little blast under the finger that hit a mine
+function explode(x: number, y: number) {
+  confetti({
+    origin: { x: x / window.innerWidth, y: y / window.innerHeight },
+    particleCount: 50,
+    spread: 360,
+    startVelocity: 22,
+    ticks: 45,
+    scalar: 0.9,
+    shapes: ['circle'],
+    colors: ['#ff3b30', '#fb8c00', '#fdd835', '#888'],
+    disableForReducedMotion: true,
+  })
+  navigator.vibrate?.([120, 40, 60])
 }
 
 export type Slots = Player['slots']
@@ -91,6 +108,7 @@ export class Taps {
 
     const since = this.#shownAt[slot]
     socket.emit('game:press', slot, color, since === null ? null : Math.max(0, event.timeStamp - since))
-    navigator.vibrate?.(15)
+    if (color !== 'mine') return void navigator.vibrate?.(15)
+    explode(event.clientX, event.clientY)
   }
 }

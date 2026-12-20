@@ -1,5 +1,7 @@
 // Choices shown in menus
-import type { BombMode, BombPhones, Duration, ReflexRounds } from '../../../shared/events.ts'
+import type { BombMode, Duration, Lives, ReflexRounds } from '../../../shared/events.ts'
+
+export const bombLives: Lives[] = [1, 3, 5]
 
 export const reflexRounds: ReflexRounds[] = [3, 5, 10]
 
@@ -7,8 +9,6 @@ export const bombModes: Record<BombMode, string> = {
   order: 'Random order',
   targeted: 'Targeted',
 }
-
-export const bombPhones: Record<BombPhones, string> = { own: 'Own phone', random: 'Random phone' }
 
 export const durations: Duration[] = [15, 30, 60]
 

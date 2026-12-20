@@ -6,9 +6,10 @@
   import { Countdown } from '../common/countdown.svelte'
   import GameLayout from '../common/GameLayout.svelte'
   import ScoreChip from '../common/ScoreChip.svelte'
-  import Scoreboard from '../common/Scoreboard.svelte'
   import { Taps } from '../common/taps.svelte'
+  import GameClock from './GameClock.svelte'
   import Highlights from './Highlights.svelte'
+  import Race from './Race.svelte'
   import TeamScores from './TeamScores.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
@@ -22,6 +23,13 @@
   // In a big group there is only room for your own score
   let chips = $derived(
     session.contestants.length > 6 ? session.contestants.filter((p) => session.isMe(p.id)) : session.contestants,
+  )
+
+  // What races on a managing host's screen
+  let runners = $derived(
+    lobby.teams
+      ? teams.map((t) => ({ id: t.color.id, color: t.color, name: t.members.map((p) => p.name).join(', '), score: t.score }))
+      : session.contestants.map((p) => ({ id: p.id, color: session.colorOf(p.color), name: p.name, score: p.score })),
   )
 </script>
 
@@ -39,23 +47,43 @@
     {#if lobby.teams}<TeamScores {teams} />{/if}
     <Board {taps} colors={lobby.colors} />
   {:else}
-    <strong class="big-time" role="timer">{countdown.seconds}</strong>
-    {#if lobby.teams}
-      <TeamScores {teams} />
-    {:else}
-      <Highlights {lobby} />
-      <Scoreboard />
-    {/if}
+    <!-- On a big screen the time and the race are side by side -->
+    <div class="manage">
+      <GameClock seconds={countdown.seconds} duration={lobby.settings?.duration} />
+      <div class="ranking">
+        {#if !lobby.teams}<Highlights {lobby} />{/if}
+        <Race {runners} />
+      </div>
+    </div>
   {/if}
 </GameLayout>
 
 <style>
-  .big-time {
-    padding: 1rem 0 0;
-    font-family: var(--display);
-    font-size: 45vw;
-    line-height: 1;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
+  /* On a phone the two are simply part of the page */
+  .manage,
+  .ranking {
+    display: contents;
+  }
+
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+    .manage {
+      display: grid;
+      flex: 1;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: minmax(0, 1fr);
+      align-items: center;
+      gap: 3rem;
+      min-height: 0;
+      padding: 0 2rem;
+    }
+
+    .ranking {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1rem;
+      max-height: 100%;
+      min-height: 0;
+    }
   }
 </style>

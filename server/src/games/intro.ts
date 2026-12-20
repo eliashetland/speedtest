@@ -9,7 +9,7 @@ import { games } from './index.ts'
 const STAGES: IntroStage[] = ['rules', 'place', 'countdown']
 
 // Whether everyone keeps hold of their own phone, so there is nothing to place
-const handheld = (room: Room) => room.gameType === 'reflex' || (room.gameType === 'bomb' && room.bombPhones === 'own')
+const handheld = (room: Room) => room.gameType === 'reflex' || room.gameType === 'bomb'
 
 function begin(room: Room, options: StartOptions) {
   room.intro = null
@@ -22,6 +22,7 @@ function begin(room: Room, options: StartOptions) {
   for (const player of active(room)) {
     player.score = 0
     player.fastest = null
+    player.tiebreak = 0
     player.tally = { hits: 0, misses: 0, mines: 0 }
   }
   games[room.gameType].start(room, options)

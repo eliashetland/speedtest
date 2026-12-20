@@ -1,8 +1,10 @@
 // Duel: two players at a time. The first of their two colors to be tapped wins the point.
+// Ties for the top places are then played off.
 import type { Duel } from '../../../../shared/events.ts'
 import { active, broadcast, type Room } from '../../rooms.ts'
 import { clearBoard, finish } from '../board.ts'
 import type { Game } from '../types.ts'
+import { newPlayoff, nextPlayoffDuel, recordPlayoffWin, type Playoff } from './playoff.ts'
 import { schedule, type Pair } from './schedule.ts'
 
 const MAX_DUELS = 30 // per player
@@ -12,9 +14,11 @@ const WON_MS = 1500
 export interface DuelState {
   current: Duel | null
   queue: Pair[] // still to be played
+  /** Set once the ordinary duels are over */
+  playoff: Playoff | null
 }
 
-export const newDuelState = (): DuelState => ({ current: null, queue: [] })
+export const newDuelState = (): DuelState => ({ current: null, queue: [], playoff: null })
 
 // Both colors go to the same random phone, so neither tap has a faster connection
 function deal(room: Room, pair: Pair) {
@@ -27,16 +31,31 @@ function deal(room: Room, pair: Pair) {
   room.placedAt.set(colorA, Date.now()).set(colorB, Date.now())
 }
 
+// From the schedule, and after that whatever it takes to separate the top places
+function takeDuel(room: Room) {
+  const state = room.duel
+  const pair = state.queue.shift()
+  if (pair) return { pair, place: null }
+  state.playoff ??= newPlayoff(active(room))
+  // Tie-breaker points: how many of those on the same score they finished ahead of
+  return nextPlayoffDuel(state.playoff, (id, place) => {
+    const player = room.players.get(id)
+    if (!player) return
+    const atLeast = active(room).filter((p) => p.score >= player.score).length
+    player.tiebreak = atLeast - 1 - place
+  })
+}
+
 function nextDuel(room: Room) {
   clearTimeout(room.timer)
-  const { queue } = room.duel
-  const pair = queue.shift()
-  if (!pair) {
+  const next = takeDuel(room)
+  if (!next) {
     finish(room)
     return broadcast(room)
   }
+  const { pair, place } = next
   const number = (room.duel.current?.number ?? 0) + 1
-  const current: Duel = { number, total: number + queue.length, playerIds: pair, stage: 'ready', winnerId: null, winnerMs: null }
+  const current: Duel = { number, total: number + room.duel.queue.length, place, playerIds: pair, stage: 'ready', winnerId: null, winnerMs: null }
   room.duel.current = current
   clearBoard(room)
   broadcast(room)
@@ -56,7 +75,7 @@ export const duel: Game = {
   },
 
   start(room, { duels }) {
-    room.duel = { current: null, queue: schedule(active(room).map((p) => p.id), duels) }
+    room.duel = { ...newDuelState(), queue: schedule(active(room).map((p) => p.id), duels) }
     nextDuel(room)
   },
 
@@ -65,6 +84,12 @@ export const duel: Game = {
     current.stage = 'won'
     current.winnerId = owner.id
     current.winnerMs = ms
+    const { playoff } = room.duel
+    if (playoff) {
+      // A play-off decides the order, not the score
+      owner.score--
+      recordPlayoffWin(playoff, owner.id, current.playerIds.find((id) => id !== owner.id)!)
+    }
     clearBoard(room)
     room.timer = setTimeout(() => nextDuel(room), WON_MS)
     broadcast(room)
@@ -76,6 +101,12 @@ export const duel: Game = {
     state.queue = state.queue.filter((pair) => !pair.includes(leaver.id))
     const { current } = state
     if (!current) return
+    // The play-offs start over, since the places have changed
+    if (state.playoff) {
+      state.playoff = null
+      for (const player of room.players.values()) player.tiebreak = 0
+      return nextDuel(room)
+    }
     if (current.playerIds.includes(leaver.id)) return nextDuel(room)
     current.total = current.number + state.queue.length
     // The colors left with that phone, so show them on another one

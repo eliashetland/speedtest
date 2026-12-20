@@ -1,6 +1,7 @@
 // The "board" is every player's two screen slots. Shared by all games.
 import type { ColorId, Player, SlotIndex } from '../../../shared/events.ts'
 import { active, type Room } from '../rooms.ts'
+import { newDuelState } from './duel/duel.ts'
 
 export interface Position {
   player: Player
@@ -30,7 +31,7 @@ export function clearBoard(room: Room) {
 export function finish(room: Room) {
   clearTimeout(room.timer)
   room.phase = 'finished'
-  room.duel = { current: null, queue: [] }
+  room.duel = newDuelState()
   room.survival = null
   room.bomb = null
   room.reflex = null

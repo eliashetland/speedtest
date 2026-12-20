@@ -1,7 +1,7 @@
 <!-- What the host has picked, for those who can't change it -->
 <script lang="ts">
   import { optionIcons } from '../lib/option-icons'
-  import { bombModes, bombPhones } from '../lib/options'
+  import { bombModes } from '../lib/options'
   import type { Lobby } from '../../../shared/events.ts'
 
   let { lobby }: { lobby: Lobby } = $props()
@@ -11,7 +11,7 @@
     const { settings, gameType } = lobby
     if (gameType === 'bomb') return [
         [optionIcons.passing, 'Passing', bombModes[lobby.bombMode]],
-        [optionIcons.phones, 'Shows up on', bombPhones[lobby.bombPhones]],
+        [optionIcons.lives, 'Lives', settings?.lives ?? 1],
       ] as const
     if (!settings) return []
     const { duration, duels, rounds, mines } = settings

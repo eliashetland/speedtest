@@ -1,21 +1,30 @@
 <script lang="ts">
   import confetti from 'canvas-confetti'
   import { onMount } from 'svelte'
+  import { byRank } from '../lib/rank'
   import ColorBadge from './ColorBadge.svelte'
+  import TiebreakPoints from './TiebreakPoints.svelte'
   import type { Color, Player } from '../../../shared/events.ts'
 
   // A player, or a team standing in for one
-  type Entry = Pick<Player, 'id' | 'name' | 'score' | 'color' | 'fastest'>
+  type Entry = Pick<Player, 'id' | 'name' | 'score' | 'color' | 'fastest'> & { tiebreak?: number }
 
   let { players, colors, myId }: { players: Entry[]; colors: Color[]; myId?: string } = $props()
 
-  let ranked = $derived(players.toSorted((a, b) => b.score - a.score))
+  let ranked = $derived(players.toSorted(byRank))
   // Shown as second, first, third, like a real podium
   let podium = $derived([ranked[1], ranked[0], ranked[2]].filter((p) => p !== undefined))
-  let max = $derived(Math.max(1, ...ranked.map((p) => p.score)))
+  // A point counts 2 towards the bar and a tie-breaker point 1, so that the winner of a tie
+  // stands taller. In a bigger tie the tie-breaker points count for less, so that nobody's
+  // bar passes that of a higher score
+  function height({ score, tiebreak = 0 }: Entry) {
+    const most = Math.max(0, ...players.filter((p) => p.score === score).map((p) => p.tiebreak ?? 0))
+    return 2 * score + (most ? (2 * tiebreak) / (most + 1) : 0)
+  }
+  let max = $derived(Math.max(1, ...ranked.map(height)))
 
   // Tied players share a place
-  const place = (player: Entry) => ranked.findIndex((p) => p.score === player.score) + 1
+  const place = (player: Entry) => ranked.findIndex((p) => byRank(p, player) === 0) + 1
   const hex = (player: Entry) => colors.find((c) => c.id === player.color)?.hex
 
   onMount(() => {
@@ -46,7 +55,8 @@
     <li style:--delay="{(3 - ranked.indexOf(player) - 1) * 0.5}s">
       <div class="plot">
         <strong class="score">{player.score}</strong>
-        <div class="bar" style:height="{(player.score / max) * 80}%" style:background={hex(player)}></div>
+        <TiebreakPoints {player} {players} />
+        <div class="bar" style:height="{(height(player) / max) * 80}%" style:background={hex(player)}></div>
       </div>
       <ColorBadge color={colors.find((c) => c.id === player.color)} />
       <span class="place">{place(player)}.</span>
@@ -131,6 +141,16 @@
     .bar,
     .score {
       animation: none;
+    }
+  }
+
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+    li {
+      max-width: 11rem;
+    }
+
+    .plot {
+      height: 40dvh;
     }
   }
 </style>

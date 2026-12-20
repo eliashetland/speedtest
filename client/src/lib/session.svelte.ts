@@ -1,6 +1,6 @@
 // The app's state, and everything it can ask the server to do
 import { flushSync } from 'svelte'
-import type { BombMode, BombPhones, Color, ColorId, Duration, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
+import type { BombMode, Color, ColorId, Duration, Lives, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
 import { MAX_DUELS } from './options'
 import { roomFromLink } from './room-link'
@@ -35,6 +35,8 @@ class Session {
   rounds = $state<ReflexRounds>(5)
   /** Solo only */
   mines = $state(false)
+  /** Bomb only */
+  lives = $state<Lives>(1)
   /** Unset means everyone meets every opponent twice */
   chosenDuels = $state<number | null>(null)
 
@@ -131,8 +133,9 @@ class Session {
 
   /** Sends the host's choices on, for the others to see */
   shareSettings() {
-    const { duration, duels, rounds, mines } = this
-    socket.emit('lobby:settings', { duration, duels, rounds, mines }, this.reply)
+    const { duration, duels, rounds, mines, lives } = this
+    // Sent in the background, so a refusal is no news to the host: the game may just have started
+    socket.emit('lobby:settings', { duration, duels, rounds, mines, lives }, () => {})
   }
 
   setTeamCount(count: number) {
@@ -148,11 +151,6 @@ class Session {
   setListed(listed: boolean) {
     this.error = ''
     socket.emit('lobby:listed', listed, this.reply)
-  }
-
-  setBombPhones(phones: BombPhones) {
-    this.error = ''
-    socket.emit('lobby:bombPhones', phones, this.reply)
   }
 
   setBombMode(mode: BombMode) {
@@ -173,7 +171,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines, lives: this.lives }, this.reply)
   }
 
   end() {

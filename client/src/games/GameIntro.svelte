@@ -7,10 +7,12 @@
   import { slideMs } from '../lib/motion'
   import { Countdown } from './common/countdown.svelte'
   import GameLayout from './common/GameLayout.svelte'
+  import { forgetStandings } from './common/Standings.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
 
   const countdown = new Countdown()
+  forgetStandings()
 
   let game = $derived(gameInfo[lobby.gameType])
   let Icon = $derived(game.icon)
@@ -85,5 +87,22 @@
   .number {
     font-family: var(--display);
     font-size: 9rem;
+  }
+
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+    .stage {
+      justify-self: center;
+      max-width: 48rem;
+      gap: 1.5rem;
+      font-size: 1.75rem;
+    }
+
+    .stage h2 {
+      font-size: 3rem;
+    }
+
+    .number {
+      font-size: 55vh;
+    }
   }
 </style>

@@ -3,7 +3,9 @@
   import { onMount } from 'svelte'
   import GameIntro from './games/GameIntro.svelte'
   import GameScreen from './games/GameScreen.svelte'
+  import { bigScreen } from './lib/big-screen'
   import { session } from './lib/session.svelte'
+  import HostLobby from './screens/HostLobby.svelte'
   import Home from './screens/Home.svelte'
   import JoinRoom from './screens/JoinRoom.svelte'
   import Lobby from './screens/Lobby.svelte'
@@ -25,6 +27,8 @@
   <GameScreen lobby={session.lobby} />
 {:else if session.lobby?.phase === 'finished'}
   <Results lobby={session.lobby} />
+{:else if session.lobby && session.isHost && bigScreen.current}
+  <HostLobby lobby={session.lobby} />
 {:else if session.lobby}
   <Lobby lobby={session.lobby} />
 {:else if session.mode === 'menu'}

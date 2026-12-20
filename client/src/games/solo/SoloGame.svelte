@@ -2,12 +2,14 @@
   import type { Lobby } from '../../../../shared/events.ts'
   import ColorBadge from '../../components/ColorBadge.svelte'
   import { session } from '../../lib/session.svelte'
+  import SoloStage from './SoloStage.svelte'
   import SoloTally from './SoloTally.svelte'
   import Board from '../common/Board.svelte'
   import { Countdown } from '../common/countdown.svelte'
   import GameLayout from '../common/GameLayout.svelte'
   import ScoreChip from '../common/ScoreChip.svelte'
   import Scoreboard from '../common/Scoreboard.svelte'
+  import Standings from '../common/Standings.svelte'
   import { Taps } from '../common/taps.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
@@ -18,33 +20,47 @@
   let player = $derived(lobby.players.find((p) => p.id === lobby.solo?.playerId))
   let myTurn = $derived(session.isMe(lobby.solo?.playerId ?? ''))
   let live = $derived(lobby.solo?.stage === 'live')
+
+  // Before a new round, once there is something to show
+  let standings = $derived(lobby.solo?.stage === 'ready' && session.contestants.some((p) => p.score > 0))
 </script>
 
 <GameLayout>
   {#snippet header()}
     {#if lobby.solo && player}
-      <strong class="time">{countdown.seconds}</strong>
-      <ScoreChip color={session.colorOf(player.color)} name={player.name} score={taps.soloScore(player)} />
-      <SoloTally tally={player.tally} mines={lobby.settings?.mines ?? false} />
+      <!-- A managing host has all of this large on the stage instead -->
+      {#if session.me?.playing}
+        <strong class="time">{countdown.seconds}</strong>
+        <ScoreChip color={session.colorOf(player.color)} name={player.name} score={taps.soloScore(player)} rolling />
+        <SoloTally tally={player.tally} mines={lobby.settings?.mines ?? false} />
+      {/if}
       <span class="muted">{lobby.solo.number}/{lobby.solo.total}</span>
     {/if}
   {/snippet}
 
-  <!-- Over the middle of the screen for players, above the scoreboard for a managing host -->
-  {#if player && (!live || !session.me?.playing)}
-    <div class={['announce', session.me?.playing && 'floating']}>
+  <!-- Over the middle of the screen for players. A managing host has the stage, except while
+       the standings are up -->
+  {#if player && !live && (session.me?.playing || standings)}
+    <div class={['announce', !standings && 'floating']}>
       <div class="turn" role="status">
         <ColorBadge color={session.colorOf(player.color)} />
-        <strong>{live ? `${player.name} is playing` : myTurn ? 'Your turn!' : `Next: ${player.name}`}</strong>
-        {#if !live}<strong class="count">{countdown.seconds}</strong>{/if}
+        <strong>{myTurn ? 'Your turn!' : `Next: ${player.name}`}</strong>
+        <strong class="count">{countdown.seconds}</strong>
       </div>
     </div>
   {/if}
 
-  {#if session.me?.playing}
+  {#if standings}
+    <Standings />
+  {:else if session.me?.playing}
     <Board {taps} colors={lobby.colors} />
   {:else}
-    <Scoreboard />
+    <div class="host-view">
+      {#if player}
+        <SoloStage {player} {live} seconds={countdown.seconds} />
+      {/if}
+      <Scoreboard rolling currentId={player?.id} playing={live} />
+    </div>
   {/if}
 </GameLayout>
 

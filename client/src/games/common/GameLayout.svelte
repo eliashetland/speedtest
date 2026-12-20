@@ -59,4 +59,11 @@
     border-radius: 50%;
     background: var(--surface);
   }
+
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+    header :global(button .lucide) {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+  }
 </style>

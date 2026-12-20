@@ -1,13 +1,16 @@
 <script lang="ts">
   import type { Color } from '../../../../shared/events.ts'
   import ColorBadge from '../../components/ColorBadge.svelte'
+  import RollingNumber from '../../components/RollingNumber.svelte'
 
-  let { color, name, score }: { color?: Color; name: string; score: number } = $props()
+  /** `rolling` animates each change of the score */
+  let { color, name, score, rolling = false }: { color?: Color; name: string; score: number; rolling?: boolean } = $props()
 </script>
 
 <span class="chip">
   <ColorBadge {color} />
-  {name}: {score}
+  {name}:
+  {#if rolling}<RollingNumber value={score} />{:else}{score}{/if}
 </span>
 
 <style>

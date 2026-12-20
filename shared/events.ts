@@ -6,6 +6,9 @@ export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb' | 'reflex' | 
 
 export type ReflexRounds = 3 | 5 | 10
 
+/** Bomb: how many times a player can be blown up before they are out */
+export type Lives = 1 | 3 | 5
+
 export interface Reflex {
   round: number
   total: number
@@ -21,9 +24,6 @@ export interface Reflex {
 /** How the bomb moves: in a set order, or to whoever the holder picks */
 export type BombMode = 'order' | 'targeted'
 
-/** Where the bomb shows up: on the holder's own phone, or on any phone on the table */
-export type BombPhones = 'own' | 'random'
-
 export interface Survival {
   round: number
   /** The players still in */
@@ -36,6 +36,8 @@ export interface Survival {
 export interface Duel {
   number: number
   total: number
+  /** In a play-off, the place being played for. Null for an ordinary duel */
+  place: number | null
   playerIds: [string, string]
   /** Names are shown, then the colors appear, then the winner is shown */
   stage: 'ready' | 'live' | 'won'
@@ -84,6 +86,8 @@ export interface Player {
   name: string
   color: ColorId | null
   score: number
+  /** Duel: points from the play-offs, which order players on the same score */
+  tiebreak: number
   /** Chaos in teams: which team they are on, counted from 0 */
   team: number | null
   /** False for a host who only manages the game */
@@ -95,7 +99,7 @@ export interface Player {
 }
 
 /** The host's choices for the next game, shown to everyone in the lobby */
-export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines'>
+export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines' | 'lives'>
 
 export interface StartOptions {
   /** Chaos: length of the game in seconds. Solo: length of each turn */
@@ -106,13 +110,17 @@ export interface StartOptions {
   mines: boolean
   /** Reflex: how many rounds */
   rounds: ReflexRounds
+  /** Bomb: lives each */
+  lives: Lives
 }
 
 export interface Bomb extends Survival {
   mode: BombMode
+  /** What each player started with */
+  maxLives: Lives
+  /** Lives left by player id */
+  lives: Record<string, number>
   holderId: string | null
-  /** Whose screen it is on, which in random mode may be someone else's */
-  phoneId: string | null
   /** The half of the holder's screen the bomb is on */
   slot: SlotIndex
   /** Counts handovers, so a late tap can be told apart */
@@ -129,8 +137,6 @@ export interface OpenRoom {
 }
 
 export interface Lobby {
-  /** Bomb: the host's choice of where it shows up */
-  bombPhones: BombPhones
   /** Null until the host's phone has sent them */
   settings: Settings | null
   /** Bomb: the host's choice of how it is passed on */
@@ -210,8 +216,6 @@ export interface ClientToServerEvents {
   'rooms:unwatch': () => void
   /** Host only. Bomb: how it is passed on */
   'lobby:bombMode': (mode: BombMode, reply: (result: Result) => void) => void
-  /** Host only. Bomb: where it shows up */
-  'lobby:bombPhones': (phones: BombPhones, reply: (result: Result) => void) => void
   /** Changes your own name */
   'lobby:name': (name: string, reply: (result: Result) => void) => void
   /** Host only */

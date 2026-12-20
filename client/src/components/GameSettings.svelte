@@ -10,6 +10,11 @@
   import SoloSettings from '../games/solo/SoloSettings.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
+
+  // Runs again whenever one of the host's choices changes
+  $effect(() => {
+    if (session.isHost) session.shareSettings()
+  })
 </script>
 
 <!-- Last Man Standing has nothing to choose -->

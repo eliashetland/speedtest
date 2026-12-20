@@ -3,7 +3,9 @@
   import { session } from '../../lib/session.svelte'
   import { socket } from '../../lib/socket'
   import GameLayout from '../common/GameLayout.svelte'
-  import RoundResult from './RoundResult.svelte'
+  import Standings from '../common/Standings.svelte'
+  import Fastest from './Fastest.svelte'
+  import SignalLight from './SignalLight.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
 
@@ -38,7 +40,14 @@
   {/snippet}
 
   {#if reflex.stage === 'result'}
-    <RoundResult {reflex} />
+    {#if !session.me?.playing}<Fastest {lobby} />{/if}
+    <Standings>
+      {#snippet detail(player)}
+        {const time = $derived(reflex.times[player.id])}
+        <span>{time === undefined ? 'No tap' : time === null ? 'Too early' : `${(time / 1000).toFixed(3)}s`}</span>
+        <span class="muted">+{reflex.points[player.id] ?? 0}</span>
+      {/snippet}
+    </Standings>
   {:else if session.me?.playing}
     <button class={['pad', green && !answer && 'green', answer?.ms === null && 'early']} onpointerdown={tap}>
       {#if !answer}
@@ -50,13 +59,12 @@
       {/if}
     </button>
   {:else}
-    <p class="watch" role="status">{green ? 'Green!' : 'Waiting…'}</p>
+    <SignalLight {green} />
   {/if}
 </GameLayout>
 
 <style>
-  .pad,
-  .watch {
+  .pad {
     display: grid;
     flex: 1;
     place-items: center;
@@ -80,5 +88,11 @@
 
   .early {
     background: #800f2f;
+  }
+
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+    .pad {
+      font-size: 6rem;
+    }
   }
 </style>

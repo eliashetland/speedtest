@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Color, Duel, Player } from '../../../../shared/events.ts'
   import ColorBadge from '../../components/ColorBadge.svelte'
+  import { playoffTitle } from '../../lib/rank'
 
   let { duel, players, colors }: { duel: Duel; players: Player[]; colors: Color[] } = $props()
 
@@ -9,6 +10,7 @@
 </script>
 
 <div class="card-duel" role="status">
+  {#if duel.place}<small class="playoff">{playoffTitle(duel.place)}</small>{/if}
   {#if duel.stage === 'won'}
     <strong>{find(duel.winnerId)?.name} wins!</strong>
     {#if duel.winnerMs !== null}
@@ -34,6 +36,10 @@
     font-family: var(--display);
     font-size: 1.25rem;
     text-align: center;
+  }
+
+  .playoff {
+    color: #fdd835;
   }
 
   .duelist {

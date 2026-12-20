@@ -239,3 +239,40 @@ dt svg {
   margin-right: 0.4rem;
   vertical-align: -0.2em;
 }
+
+/* TVs and computers: everything is sized in rem, so it all grows with the screen. The other
+   screens stay a column in the middle */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+  :root {
+    font-size: clamp(16px, min(1.1vw, 1.9vh), 32px);
+  }
+
+  .screen {
+    width: min(100%, 30rem);
+    margin-inline: auto;
+  }
+}
+
+/* A managing host during a game: what is happening now, and the ranking */
+.host-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+/* Beside each other on a big screen, with one column of names */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+  .host-view {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .host-view ol.players {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+}
