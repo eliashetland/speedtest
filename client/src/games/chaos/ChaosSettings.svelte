@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { optionIcons } from '../../lib/option-icons'
   import NumberPicker from '../../components/NumberPicker.svelte'
   import type { Lobby } from '../../../../shared/events.ts'
   import { durations, MAX_TEAMS } from '../../lib/options'
@@ -15,7 +16,7 @@
 </script>
 
 <div>
-  <h3>Teams</h3>
+  <h3><optionIcons.teams size={16} />Teams</h3>
   <NumberPicker
     label="Number of teams"
     noun="teams"
@@ -28,7 +29,7 @@
 </div>
 
 <fieldset class="segmented">
-  <legend>Game length</legend>
+  <legend><optionIcons.length size={16} />Game length</legend>
   {#each durations as seconds (seconds)}
     <label><input type="radio" bind:group={session.duration} value={seconds} /> {seconds}s</label>
   {/each}

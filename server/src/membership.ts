@@ -32,6 +32,7 @@ export function createRoom(hostId: string) {
     intro: null,
     listed: false,
     bombMode: 'order',
+    bombPhones: 'own',
     settings: null,
     endsAt: 0,
     placedAt: new Map(),

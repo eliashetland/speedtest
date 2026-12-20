@@ -1,21 +1,31 @@
 <!-- What the host has picked, for those who can't change it -->
 <script lang="ts">
-  import { bombModes } from '../lib/options'
+  import { optionIcons } from '../lib/option-icons'
+  import { bombModes, bombPhones } from '../lib/options'
   import type { Lobby } from '../../../shared/events.ts'
 
   let { lobby }: { lobby: Lobby } = $props()
 
-  // Label and value, for the settings the chosen game has
+  // Icon, label and value, for the settings the chosen game has
   let rows = $derived.by(() => {
     const { settings, gameType } = lobby
-    if (gameType === 'bomb') return [['Passing', bombModes[lobby.bombMode].name]]
+    if (gameType === 'bomb') return [
+        [optionIcons.passing, 'Passing', bombModes[lobby.bombMode]],
+        [optionIcons.phones, 'Shows up on', bombPhones[lobby.bombPhones]],
+      ] as const
     if (!settings) return []
     const { duration, duels, rounds, mines } = settings
     return {
-      chaos: [['Teams', lobby.teams ? lobby.teamColors.length : 'Off'], ['Game length', `${duration}s`]],
-      duel: [['Duels per player', duels]],
-      solo: [['Mines', mines ? 'On' : 'Off'], ['Time per player', `${duration}s`]],
-      reflex: [['Rounds', rounds]],
+      chaos: [
+        [optionIcons.teams, 'Teams', lobby.teams ? lobby.teamColors.length : 'Off'],
+        [optionIcons.length, 'Game length', `${duration}s`],
+      ] as const,
+      duel: [[optionIcons.duels, 'Duels per player', duels]] as const,
+      solo: [
+        [optionIcons.mines, 'Mines', mines ? 'On' : 'Off'],
+        [optionIcons.turn, 'Time per player', `${duration}s`],
+      ] as const,
+      reflex: [[optionIcons.rounds, 'Rounds', rounds]] as const,
       'last-standing': [],
     }[gameType]
   })
@@ -23,9 +33,9 @@
 
 {#if rows.length}
   <dl>
-    {#each rows as [label, value] (label)}
+    {#each rows as [Icon, label, value] (label)}
       <div>
-        <dt>{label}</dt>
+        <dt><Icon size={18} />{label}</dt>
         <dd>{value}</dd>
       </div>
     {/each}

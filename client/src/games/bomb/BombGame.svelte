@@ -18,7 +18,10 @@
 
   // The handover I have already answered, so the bomb leaves my screen right away
   let answered = $state(0)
-  let holding = $derived(holder !== undefined && session.isMe(holder.id) && answered !== bomb.passes)
+  // The bomb is on this screen, whoever's it is
+  let holding = $derived(bomb.phoneId !== null && session.isMe(bomb.phoneId) && answered !== bomb.passes)
+  // On someone else's phone, it has to say whose it is
+  let theirs = $derived(holder && !session.isMe(holder.id) ? holder : undefined)
 
   $effect(() => {
     if (holding) navigator.vibrate?.([80, 40, 80])
@@ -29,6 +32,16 @@
     socket.emit('bomb:pass', bomb.passes, targetId)
   }
 </script>
+
+{#snippet face()}
+  <BombIcon size="min(45vw, 20dvh)" />
+  {#if theirs}
+    <span class="whose">
+      <ColorBadge color={session.colorOf(theirs.color)} />
+      {theirs.name}
+    </span>
+  {/if}
+{/snippet}
 
 <GameLayout>
   <!-- Who is still in -->
@@ -50,21 +63,21 @@
     <div class={['halves', bomb.slot === 1 && 'flipped']}>
       {#if bomb.mode === 'order'}
         <button class="half bomb" aria-label="Pass the bomb" onpointerdown={() => pass(null)}>
-          <BombIcon size="min(45vw, 20dvh)" />
+          {@render face()}
         </button>
         <div class="half empty"></div>
       {:else}
-        <div class="half bomb" role="img" aria-label="You have the bomb">
-          <BombIcon size="min(45vw, 20dvh)" />
+        <div class="half bomb">
+          {@render face()}
         </div>
-        <Targets players={alive.filter((p) => !session.isMe(p.id))} onpick={pass} />
+        <Targets players={alive.filter((p) => p.id !== bomb.holderId)} onpick={pass} />
       {/if}
     </div>
   {:else}
     <div class="middle" role="status">
-      {#if holder && !session.isMe(holder.id)}
+      {#if holder}
         <ColorBadge color={session.colorOf(holder.color)} />
-        <strong>{holder.name} has the bomb</strong>
+        <strong>{session.isMe(holder.id) ? 'You have' : `${holder.name} has`} the bomb</strong>
       {/if}
     </div>
     {#if !session.me?.playing}<Scoreboard />{/if}
@@ -98,7 +111,9 @@
   .half {
     display: grid;
     flex: 1;
-    place-items: center;
+    place-content: center;
+    justify-items: center;
+    gap: 0.5rem;
     min-height: 0;
     border-radius: 2rem;
   }
@@ -109,6 +124,14 @@
     color: var(--bg);
     touch-action: none;
     animation: throb 0.5s ease-in-out infinite alternate;
+  }
+
+  .whose {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--display);
+    font-size: 1.5rem;
   }
 
   .empty {

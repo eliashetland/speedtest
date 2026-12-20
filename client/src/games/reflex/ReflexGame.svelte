@@ -34,7 +34,7 @@
 <GameLayout>
   {#snippet header()}
     <strong class="time">{reflex.round}/{reflex.total}</strong>
-    {#if session.me?.playing}<span>Rounds won: {session.me.score}</span>{/if}
+    {#if session.me?.playing}<span>Points: {session.me.score}</span>{/if}
   {/snippet}
 
   {#if reflex.stage === 'result'}

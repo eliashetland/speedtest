@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { optionIcons } from '../../lib/option-icons'
   import NumberPicker from '../../components/NumberPicker.svelte'
   import { MAX_DUELS } from '../../lib/options'
   import { session } from '../../lib/session.svelte'
 </script>
 
 <div>
-  <h3>Duels per player</h3>
+  <h3><optionIcons.duels size={16} />Duels per player</h3>
   <NumberPicker
     label="Duels per player"
     noun="duels"

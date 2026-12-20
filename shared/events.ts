@@ -13,11 +13,16 @@ export interface Reflex {
   stage: 'wait' | 'go' | 'result'
   /** Reaction times by player id. Null means they tapped too early */
   times: Record<string, number | null>
+  /** What each one who tapped in time got for this round, set with the result */
+  points: Record<string, number>
   winnerId: string | null
 }
 
 /** How the bomb moves: in a set order, or to whoever the holder picks */
 export type BombMode = 'order' | 'targeted'
+
+/** Where the bomb shows up: on the holder's own phone, or on any phone on the table */
+export type BombPhones = 'own' | 'random'
 
 export interface Survival {
   round: number
@@ -96,6 +101,8 @@ export interface StartOptions {
 export interface Bomb extends Survival {
   mode: BombMode
   holderId: string | null
+  /** Whose screen it is on, which in random mode may be someone else's */
+  phoneId: string | null
   /** The half of the holder's screen the bomb is on */
   slot: SlotIndex
   /** Counts handovers, so a late tap can be told apart */
@@ -112,6 +119,8 @@ export interface OpenRoom {
 }
 
 export interface Lobby {
+  /** Bomb: the host's choice of where it shows up */
+  bombPhones: BombPhones
   /** Null until the host's phone has sent them */
   settings: Settings | null
   /** Bomb: the host's choice of how it is passed on */
@@ -189,6 +198,8 @@ export interface ClientToServerEvents {
   'rooms:unwatch': () => void
   /** Host only. Bomb: how it is passed on */
   'lobby:bombMode': (mode: BombMode, reply: (result: Result) => void) => void
+  /** Host only. Bomb: where it shows up */
+  'lobby:bombPhones': (phones: BombPhones, reply: (result: Result) => void) => void
   /** Changes your own name */
   'lobby:name': (name: string, reply: (result: Result) => void) => void
   /** Host only */

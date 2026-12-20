@@ -8,6 +8,9 @@ import { games } from './index.ts'
 
 const STAGES: IntroStage[] = ['rules', 'place', 'countdown']
 
+// Whether everyone keeps hold of their own phone, so there is nothing to place
+const handheld = (room: Room) => room.gameType === 'reflex' || (room.gameType === 'bomb' && room.bombPhones === 'own')
+
 function begin(room: Room, options: StartOptions) {
   room.intro = null
   // Someone may have left while the rules were up
@@ -31,6 +34,7 @@ export function startIntro(room: Room, options: StartOptions, from: IntroStage =
 function show(room: Room, options: StartOptions, step: number) {
   const stage = STAGES[step]
   if (!stage) return begin(room, options)
+  if (stage === 'place' && handheld(room)) return show(room, options, step + 1)
   clearTimeout(room.timer)
   clearBoard(room)
   room.phase = 'intro'

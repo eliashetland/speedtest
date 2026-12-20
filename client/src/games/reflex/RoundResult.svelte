@@ -23,6 +23,7 @@
       <ColorBadge color={session.colorOf(player.color)} />
       <span class="name">{player.name}{session.isMe(player.id) ? ' (you)' : ''}</span>
       <span>{describe(player.id)}</span>
+      <span class="gained">+{reflex.points[player.id] ?? 0}</span>
       <strong class="score">{player.score}</strong>
     </li>
   {/each}
@@ -36,6 +37,10 @@
 
   .card {
     flex: none;
+  }
+
+  .gained {
+    color: var(--muted);
   }
 
   .winner {

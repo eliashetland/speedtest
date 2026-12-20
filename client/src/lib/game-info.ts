@@ -49,9 +49,9 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
     name: 'Reflex',
     icon: Timer,
     rules: [
-      'Wait for green, then tap. Fastest wins the round.',
-      'Tap too early and you miss it.',
-      'Most rounds wins.',
+      'Wait for green, then tap. The faster you are, the more points.',
+      'Tap too early and you get nothing.',
+      'Most points wins.',
     ],
   },
   solo: {

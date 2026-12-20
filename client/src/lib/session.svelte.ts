@@ -1,6 +1,6 @@
 // The app's state, and everything it can ask the server to do
 import { flushSync } from 'svelte'
-import type { BombMode, Color, ColorId, Duration, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
+import type { BombMode, BombPhones, Color, ColorId, Duration, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
 import { MAX_DUELS } from './options'
 import { roomFromLink } from './room-link'
@@ -148,6 +148,11 @@ class Session {
   setListed(listed: boolean) {
     this.error = ''
     socket.emit('lobby:listed', listed, this.reply)
+  }
+
+  setBombPhones(phones: BombPhones) {
+    this.error = ''
+    socket.emit('lobby:bombPhones', phones, this.reply)
   }
 
   setBombMode(mode: BombMode) {

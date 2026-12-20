@@ -1,4 +1,4 @@
-// Reflex: the screens turn green after a random wait. The fastest tap wins the round.
+// Reflex: the screens turn green after a random wait. The faster you tap, the more points.
 import type { Player, Reflex, ReflexRounds } from '../../../../shared/events.ts'
 import { active, broadcast, type Room } from '../../rooms.ts'
 import { finish } from '../board.ts'
@@ -15,6 +15,7 @@ function startRound(room: Room) {
   reflex.round++
   reflex.stage = 'wait'
   reflex.times = {}
+  reflex.points = {}
   reflex.winnerId = null
   broadcast(room)
   room.timer = setTimeout(() => {
@@ -30,8 +31,15 @@ function endRound(room: Room) {
   const reflex = room.reflex!
   const valid = Object.entries(reflex.times).filter((entry): entry is [string, number] => entry[1] !== null)
   const winnerId = valid.sort((a, b) => a[1] - b[1])[0]?.[0] ?? null
-  const winner = winnerId ? room.players.get(winnerId) : undefined
-  if (winner) winner.score++ // score is the number of rounds won
+  // Points by place: first gets one per player, the next one less, and so on. The same
+  // time is the same place
+  const players = active(room).length
+  for (const [id, time] of valid) {
+    const points = players - valid.filter((other) => other[1] < time).length
+    reflex.points[id] = points
+    const player = room.players.get(id)
+    if (player) player.score += points
+  }
   reflex.winnerId = winnerId
   reflex.stage = 'result'
   broadcast(room)
@@ -65,7 +73,7 @@ export const reflex: Game = {
   },
 
   start(room, { rounds }) {
-    room.reflex = { round: 0, total: rounds, stage: 'wait', times: {}, winnerId: null }
+    room.reflex = { round: 0, total: rounds, stage: 'wait', times: {}, points: {}, winnerId: null }
     startRound(room)
   },
 
