@@ -33,7 +33,7 @@ export class Taps {
         this.#seen[slot] = color
         this.#shownAt[slot] = null
         // Start the clock when the browser draws the color, not when the message arrives
-        if (color) requestAnimationFrame((time) => (this.#shownAt[slot] = time))
+        if (color) requestAnimationFrame(() => (this.#shownAt[slot] = performance.now()))
       }
     })
 
@@ -60,9 +60,14 @@ export class Taps {
     return this.#pending(slot) ? null : this.#slots()[slot]
   }
 
+  /** Points tapped for this color that the server has not confirmed yet */
+  unconfirmed(color: ColorId) {
+    return ([0, 1] as const).filter((slot) => this.#pending(slot) === color).length
+  }
+
   /** Counts my own taps before the server does. It is the server's score again once it answers */
   score(player: Player) {
-    return player.score + ([0, 1] as const).filter((slot) => this.#pending(slot) === player.color).length
+    return player.score + (player.color ? this.unconfirmed(player.color) : 0)
   }
 
   press(slot: SlotIndex, event: PointerEvent & { currentTarget: HTMLElement }) {

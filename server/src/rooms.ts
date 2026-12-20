@@ -1,8 +1,9 @@
 // The rooms that currently exist, and helpers for reading and updating them
-import type { ColorId, GameType, Phase, Player, Survival } from '../../shared/events.ts'
+import type { ColorId, GameType, Phase, Player, Reflex, Survival } from '../../shared/events.ts'
 import { COLORS, MIN_PLAYERS } from './config.ts'
 import type { ChaosState } from './games/chaos/highlights.ts'
 import type { BombState } from './games/bomb/bomb.ts'
+import { clickables } from './games/chaos/teams.ts'
 import type { DuelState } from './games/duel/duel.ts'
 import { io, type GameSocket } from './io.ts'
 
@@ -11,6 +12,10 @@ export interface Room {
   hostId: string
   players: Map<string, Player> // keyed by socket id
   gameType: GameType
+  /** The host's teams setting. Only Chaos uses it, see teamsOn */
+  teams: boolean
+  /** Chaos: how many of each color are on the board in this game */
+  perColor: number
   phase: Phase
   /** The one pending timer: end of a Chaos game, or the next step of a duel */
   timer?: NodeJS.Timeout
@@ -21,6 +26,7 @@ export interface Room {
   duel: DuelState
   survival: Survival | null
   bomb: BombState | null
+  reflex: Reflex | null
 }
 
 export const rooms = new Map<string, Room>()
@@ -37,23 +43,44 @@ export function findRoom(socket: GameSocket) {
   }
 }
 
+export const teamsOn = (room: Room) => room.teams && room.gameType === 'chaos'
+
+// Without teams a color belongs to one player, so take it from all but the first
+export function dropSharedColors(room: Room) {
+  if (teamsOn(room)) return
+  const taken = new Set<ColorId>()
+  for (const player of room.players.values()) {
+    if (player.color && taken.has(player.color)) player.color = null
+    else if (player.color) taken.add(player.color)
+  }
+}
+
+// Enough players, all with a color. With teams there must also be someone to play against
+export function isReady(room: Room) {
+  const players = active(room)
+  if (players.length < MIN_PLAYERS || players.some((p) => p.color === null)) return false
+  return !teamsOn(room) || new Set(players.map((p) => p.color)).size > 1
+}
+
 // Sends everyone in the room its full current state
 export function broadcast(room: Room) {
   const players = [...room.players.values()]
-  const inGame = active(room)
   const { code, hostId, gameType, phase } = room
   io.to(code).emit('lobby:update', {
     code,
     hostId,
     gameType,
+    teams: teamsOn(room),
     phase,
     duel: room.duel.current,
     survival: room.survival,
     bomb: room.bomb?.current ?? null,
+    reflex: room.reflex,
     timeLeft: phase === 'playing' ? Math.max(0, room.endsAt - Date.now()) : 0,
     players,
     colors: COLORS,
     minPlayers: MIN_PLAYERS,
-    ready: inGame.length >= MIN_PLAYERS && inGame.every((p) => p.color !== null),
+    ready: isReady(room),
+    clickables: teamsOn(room) ? clickables(room) : null,
   })
 }

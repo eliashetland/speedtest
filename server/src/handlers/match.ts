@@ -1,10 +1,10 @@
 // Starting, tapping and ending, for whichever game the room is playing
-import { MIN_PLAYERS } from '../config.ts'
 import { clearBoard, finish } from '../games/board.ts'
 import { passBomb } from '../games/bomb/bomb.ts'
+import { reflexTap } from '../games/reflex/reflex.ts'
 import { games } from '../games/index.ts'
 import type { GameSocket } from '../io.ts'
-import { active, broadcast, findRoom } from '../rooms.ts'
+import { active, broadcast, findRoom, isReady } from '../rooms.ts'
 import { asHost } from './validate.ts'
 
 export function matchHandlers(socket: GameSocket) {
@@ -16,12 +16,12 @@ export function matchHandlers(socket: GameSocket) {
     // Also allowed from the results screen, to start over
     if (room.phase === 'playing') return reply({ ok: false, error: 'Game has already started' })
     const players = active(room)
-    if (players.length < MIN_PLAYERS || players.some((p) => p.color === null)) {
+    if (!isReady(room)) {
       return reply({ ok: false, error: 'Not everyone is ready' })
     }
     const game = games[room.gameType]
     const settings = options ?? {}
-    const error = game.check(settings, players.length)
+    const error = game.check(settings, room)
     if (error) return reply({ ok: false, error })
 
     room.phase = 'playing'
@@ -58,6 +58,11 @@ export function matchHandlers(socket: GameSocket) {
   socket.on('bomb:pass', (pass, targetId) => {
     const found = findRoom(socket)
     if (found?.room.phase === 'playing') passBomb(found.room, found.player, pass, targetId)
+  })
+
+  socket.on('reflex:tap', (round, ms) => {
+    const found = findRoom(socket)
+    if (found?.room.phase === 'playing') reflexTap(found.room, found.player, round, ms)
   })
 
   // Host only: back to the lobby

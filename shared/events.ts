@@ -2,7 +2,19 @@ export type ColorId =
   | 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange' | 'pink' | 'cyan'
   | 'lime' | 'brown' | 'white' | 'gray' | 'navy' | 'maroon' | 'teal' | 'lavender'
 
-export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb'
+export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb' | 'reflex'
+
+export type ReflexRounds = 3 | 5 | 10
+
+export interface Reflex {
+  round: number
+  total: number
+  /** Dark screens, then green, then the round's times */
+  stage: 'wait' | 'go' | 'result'
+  /** Reaction times by player id. Null means they tapped too early */
+  times: Record<string, number | null>
+  winnerId: string | null
+}
 
 /** How the bomb moves: in a set order, or to whoever the holder picks */
 export type BombMode = 'order' | 'targeted'
@@ -57,6 +69,10 @@ export interface StartOptions {
   duels: number
   /** Bomb: how it is passed on */
   bombMode: BombMode
+  /** Chaos in teams: colors per team, or null for the suggested number */
+  perTeam: number | null
+  /** Reflex: how many rounds */
+  rounds: ReflexRounds
 }
 
 export interface Bomb extends Survival {
@@ -68,7 +84,24 @@ export interface Bomb extends Survival {
   passes: number
 }
 
+/** How many of its color each team gets on the board */
+export interface Clickables {
+  /** The biggest team's size, or fewer if the screens can't fit that */
+  suggested: number
+  max: number
+  /** The teams are so uneven that the host has to decide */
+  mustChoose: boolean
+  /** The team sizes, so a choice can be dropped when they change */
+  lineup: string
+}
+
 export interface Lobby {
+  /** Set when teams are on and at least two have formed */
+  clickables: Clickables | null
+  /** Chaos in teams: players who pick the same color are a team */
+  teams: boolean
+  /** The current round, when playing Reflex */
+  reflex: Reflex | null
   /** The current round, when playing Bomb */
   bomb: Bomb | null
   /** The current round, when playing Last Man Standing */
@@ -112,6 +145,8 @@ export interface ClientToServerEvents {
   'lobby:leave': () => void
   /** Host only. Whether the host takes part or only manages */
   'lobby:playing': (playing: boolean, reply: (result: Result) => void) => void
+  /** Host only. Turns teams on or off */
+  'lobby:teams': (teams: boolean, reply: (result: Result) => void) => void
   /** Host only */
   'lobby:game': (gameType: GameType, reply: (result: Result) => void) => void
   /** Host only */
@@ -122,6 +157,8 @@ export interface ClientToServerEvents {
   'game:press': (slot: SlotIndex, color: ColorId, ms: number | null) => void
   /** `pass` is the handover being answered. `targetId` is only used in targeted mode */
   'bomb:pass': (pass: number, targetId: string | null) => void
+  /** `ms` is timed on the phone. Null means the screen wasn't green yet */
+  'reflex:tap': (round: number, ms: number | null) => void
   /** Host only. Returns everyone to the lobby */
   'game:end': (reply: (result: Result) => void) => void
 }

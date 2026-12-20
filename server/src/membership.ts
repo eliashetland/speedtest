@@ -24,6 +24,8 @@ export function createRoom(hostId: string, gameType: GameType) {
     hostId,
     players: new Map(),
     gameType,
+    teams: false,
+    perColor: 1,
     phase: 'lobby',
     endsAt: 0,
     placedAt: new Map(),
@@ -31,6 +33,7 @@ export function createRoom(hostId: string, gameType: GameType) {
     duel: newDuelState(),
     survival: null,
     bomb: null,
+    reflex: null,
   }
   rooms.set(room.code, room)
   return room

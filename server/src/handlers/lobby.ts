@@ -2,7 +2,7 @@
 import { COLORS, GAME_TYPES } from '../config.ts'
 import { io, type GameSocket } from '../io.ts'
 import { createRoom, enter, leave } from '../membership.ts'
-import { active, broadcast, findRoom, rooms } from '../rooms.ts'
+import { active, broadcast, dropSharedColors, findRoom, rooms, teamsOn } from '../rooms.ts'
 import { asHost, clean } from './validate.ts'
 
 export function lobbyHandlers(socket: GameSocket) {
@@ -45,7 +45,7 @@ export function lobbyHandlers(socket: GameSocket) {
     const { room, player } = found
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
     if (!player.playing) return reply({ ok: false, error: 'You are only managing this game' })
-    if ([...room.players.values()].some((p) => p !== player && p.color === color)) {
+    if (!teamsOn(room) && [...room.players.values()].some((p) => p !== player && p.color === color)) {
       return reply({ ok: false, error: 'Color is already taken' })
     }
     player.color = color
@@ -70,6 +70,19 @@ export function lobbyHandlers(socket: GameSocket) {
     broadcast(room)
   })
 
+  socket.on('lobby:teams', (teams, reply) => {
+    if (typeof reply !== 'function') return
+    if (typeof teams !== 'boolean') return reply({ ok: false, error: 'Invalid request' })
+    const found = asHost(socket, reply, 'Only the host can change this')
+    if (!found) return
+    const { room } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    room.teams = teams
+    dropSharedColors(room)
+    reply({ ok: true })
+    broadcast(room)
+  })
+
   socket.on('lobby:game', (gameType, reply) => {
     if (typeof reply !== 'function') return
     const found = asHost(socket, reply, 'Only the host can change the game')
@@ -78,6 +91,7 @@ export function lobbyHandlers(socket: GameSocket) {
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
     if (!GAME_TYPES.includes(gameType)) return reply({ ok: false, error: 'Unknown game type' })
     room.gameType = gameType
+    dropSharedColors(room)
     reply({ ok: true })
     broadcast(room)
   })

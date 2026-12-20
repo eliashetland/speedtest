@@ -33,5 +33,6 @@ export function finish(room: Room) {
   room.duel = { current: null, queue: [] }
   room.survival = null
   room.bomb = null
+  room.reflex = null
   clearBoard(room)
 }

@@ -13,7 +13,7 @@ export interface Tapped extends Position {
 
 export interface Game {
   /** An error message if the game can't start with these settings */
-  check(options: StartOptions, players: number): string | null
+  check(options: StartOptions, room: Room): string | null
   start(room: Room, options: StartOptions): void
   /** Called after a player tapped a color and its owner got the point */
   tapped(room: Room, tap: Tapped): void

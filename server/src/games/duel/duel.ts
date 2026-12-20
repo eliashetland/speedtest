@@ -48,7 +48,8 @@ function nextDuel(room: Room) {
 }
 
 export const duel: Game = {
-  check({ duels }, players) {
+  check({ duels }, room) {
+    const players = active(room).length
     if (!Number.isInteger(duels) || duels < 1 || duels > MAX_DUELS) return 'Unknown number of duels'
     if ((players * duels) % 2 !== 0) return 'With an odd number of players, each needs an even number of duels'
     return null

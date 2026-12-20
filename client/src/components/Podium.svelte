@@ -4,7 +4,10 @@
   import ColorBadge from './ColorBadge.svelte'
   import type { Color, Player } from '../../../shared/events.ts'
 
-  let { players, colors, myId }: { players: Player[]; colors: Color[]; myId?: string } = $props()
+  // A player, or a team standing in for one
+  type Entry = Pick<Player, 'id' | 'name' | 'score' | 'color' | 'fastest'>
+
+  let { players, colors, myId }: { players: Entry[]; colors: Color[]; myId?: string } = $props()
 
   let ranked = $derived(players.toSorted((a, b) => b.score - a.score))
   // Shown as second, first, third, like a real podium
@@ -12,8 +15,8 @@
   let max = $derived(Math.max(1, ...ranked.map((p) => p.score)))
 
   // Tied players share a place
-  const place = (player: Player) => ranked.findIndex((p) => p.score === player.score) + 1
-  const hex = (player: Player) => colors.find((c) => c.id === player.color)?.hex
+  const place = (player: Entry) => ranked.findIndex((p) => p.score === player.score) + 1
+  const hex = (player: Entry) => colors.find((c) => c.id === player.color)?.hex
 
   onMount(() => {
     const winner = ranked[0]

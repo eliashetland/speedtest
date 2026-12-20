@@ -7,20 +7,21 @@
   let { lobby }: { lobby: Lobby } = $props()
 </script>
 
-<h3>Pick your color</h3>
+<h3>{lobby.teams ? 'Pick your team: same color, same team' : 'Pick your color'}</h3>
 <div class="colors">
   {#each lobby.colors as color (color.id)}
-    {const owner = $derived(lobby.players.find((p) => p.color === color.id))}
+    {const owners = $derived(lobby.players.filter((p) => p.color === color.id))}
     <button
       class="color"
       style:background={color.hex}
       style:color={ink(color.id)}
       aria-label={color.name}
       aria-pressed={session.me?.color === color.id}
-      disabled={!session.connected || (owner && !session.isMe(owner.id))}
+      disabled={!session.connected || (!lobby.teams && owners.some((p) => !session.isMe(p.id)))}
       onclick={() => session.pickColor(color.id)}
     >
       <ColorIcon id={color.id} size={32} />
+      {#if lobby.teams && owners.length}<span class="count">{owners.length}</span>{/if}
     </button>
   {/each}
 </div>
@@ -32,7 +33,16 @@
     gap: 0.75rem;
   }
 
+  .count {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+
   .color {
+    position: relative;
     display: grid;
     place-items: center;
     height: 3.75rem;

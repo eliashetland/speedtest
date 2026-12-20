@@ -1,5 +1,5 @@
 // The app's state, and everything it can ask the server to do
-import type { BombMode, ColorId, Duration, GameType, Lobby, Result, Tap } from '../../../shared/events.ts'
+import type { BombMode, ColorId, Duration, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
 import { MAX_DUELS } from './options'
 import { roomFromLink } from './room-link'
@@ -27,6 +27,16 @@ class Session {
 
   // Host settings, kept between games
   duration = $state<Duration>(15)
+  rounds = $state<ReflexRounds>(5)
+  /** The host's colors per team, for the team sizes it was chosen for */
+  teamChoice = $state<{ lineup: string; value: number } | null>(null)
+
+  perTeam = $derived.by(() => {
+    const clickables = this.lobby?.clickables
+    if (!clickables || this.teamChoice?.lineup !== clickables.lineup) return null
+    return Math.min(this.teamChoice.value, clickables.max)
+  })
+  needsTeamChoice = $derived(Boolean(this.lobby?.clickables?.mustChoose) && this.perTeam === null)
   bombMode = $state<BombMode>('order')
   /** Unset means everyone meets every opponent twice */
   chosenDuels = $state<number | null>(null)
@@ -115,6 +125,11 @@ class Session {
     socket.emit('lobby:playing', playing, this.reply)
   }
 
+  setTeams(teams: boolean) {
+    this.error = ''
+    socket.emit('lobby:teams', teams, this.reply)
+  }
+
   changeGame(gameType: GameType) {
     this.error = ''
     socket.emit('lobby:game', gameType, this.reply)
@@ -128,7 +143,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, bombMode: this.bombMode }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, bombMode: this.bombMode, rounds: this.rounds, perTeam: this.perTeam }, this.reply)
   }
 
   end() {

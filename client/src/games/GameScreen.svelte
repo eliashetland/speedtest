@@ -5,6 +5,7 @@
   import ChaosGame from './chaos/ChaosGame.svelte'
   import DuelGame from './duel/DuelGame.svelte'
   import LastStandingGame from './last-standing/LastStandingGame.svelte'
+  import ReflexGame from './reflex/ReflexGame.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
 </script>
@@ -15,6 +16,8 @@
   <DuelGame {lobby} />
 {:else if lobby.gameType === 'last-standing'}
   <LastStandingGame {lobby} />
-{:else}
+{:else if lobby.gameType === 'bomb'}
   <BombGame {lobby} />
+{:else}
+  <ReflexGame {lobby} />
 {/if}

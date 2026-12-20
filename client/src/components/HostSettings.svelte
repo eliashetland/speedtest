@@ -17,6 +17,14 @@
   {/each}
 </fieldset>
 
+{#if lobby.gameType === 'chaos'}
+  <fieldset class="segmented">
+    <legend>Teams</legend>
+    <label><input type="radio" name="teams" checked={!lobby.teams} onchange={() => session.setTeams(false)} /> Off</label>
+    <label><input type="radio" name="teams" checked={lobby.teams} onchange={() => session.setTeams(true)} /> On</label>
+  </fieldset>
+{/if}
+
 {#if session.me}
   <fieldset class="segmented">
     <legend>Your role</legend>

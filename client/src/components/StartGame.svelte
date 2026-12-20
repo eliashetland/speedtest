@@ -4,6 +4,7 @@
   import type { Lobby } from '../../../shared/events.ts'
   import BombSettings from '../games/bomb/BombSettings.svelte'
   import ChaosSettings from '../games/chaos/ChaosSettings.svelte'
+  import ReflexSettings from '../games/reflex/ReflexSettings.svelte'
   import DuelSettings from '../games/duel/DuelSettings.svelte'
   import { session } from '../lib/session.svelte'
 
@@ -11,12 +12,14 @@
 </script>
 
 {#if lobby.gameType === 'chaos'}
-  <ChaosSettings />
+  <ChaosSettings {lobby} />
 {:else if lobby.gameType === 'duel'}
   <DuelSettings />
 {:else if lobby.gameType === 'bomb'}
   <BombSettings />
+{:else if lobby.gameType === 'reflex'}
+  <ReflexSettings />
 {/if}
-<button class="btn primary" disabled={!session.connected || !lobby.ready} onclick={() => session.start()}>
+<button class="btn primary" disabled={!session.connected || !lobby.ready || session.needsTeamChoice} onclick={() => session.start()}>
   Start game <Play size={20} />
 </button>

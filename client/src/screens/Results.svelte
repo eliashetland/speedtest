@@ -6,19 +6,34 @@
   import ErrorMessage from '../components/ErrorMessage.svelte'
   import LeaveButton from '../components/LeaveButton.svelte'
   import Podium from '../components/Podium.svelte'
+  import TeamScores from '../games/chaos/TeamScores.svelte'
   import { session } from '../lib/session.svelte'
+  import { teamsOf } from '../lib/teams'
 
   let { lobby }: { lobby: Lobby } = $props()
+
+  let teams = $derived(teamsOf(session.contestants, lobby.colors).toSorted((a, b) => b.score - a.score))
+  let tie = $derived(teams.length > 1 && teams[0]!.score === teams[1]!.score)
+  // In the podium a team stands where a player would
+  let entries = $derived(
+    teams.map((t) => ({ id: t.color.id, name: t.color.name, color: t.color.id, score: t.score, fastest: null })),
+  )
 
   let ranked = $derived(session.contestants.toSorted((a, b) => b.score - a.score))
 </script>
 
 <main class="screen">
   <h2>{lobby.gameType === 'chaos' ? "Time's up!" : 'Game over'}</h2>
-  <Podium players={session.contestants} colors={lobby.colors} myId={session.me?.id} />
+  {#if lobby.teams}
+    {#if teams[0]}<h2>{tie ? "It's a tie!" : `${teams[0].color.name} team wins!`}</h2>{/if}
+    <Podium players={entries} colors={lobby.colors} myId={session.me?.color ?? undefined} />
+    <TeamScores {teams} />
+  {:else}
+    <Podium players={session.contestants} colors={lobby.colors} myId={session.me?.id} />
+  {/if}
 
   <!-- Everyone who didn't make the podium -->
-  {#if ranked.length > 3}
+  {#if !lobby.teams && ranked.length > 3}
     <ol class="players">
       {#each ranked.slice(3) as player (player.id)}
         <li class={["card", session.isMe(player.id) && "mine"]}>
@@ -33,8 +48,11 @@
 
   <div class="actions">
     <ErrorMessage />
+    {#if session.isHost && session.needsTeamChoice}
+      <p class="muted">The teams changed. Go back to the lobby to choose the colors per team.</p>
+    {/if}
     {#if session.isHost}
-      <button class="btn primary" disabled={!session.connected || !lobby.ready} onclick={() => session.start()}>
+      <button class="btn primary" disabled={!session.connected || !lobby.ready || session.needsTeamChoice} onclick={() => session.start()}>
         Start over <RotateCcw size={20} />
       </button>
       <button class="btn secondary" disabled={!session.connected} onclick={() => session.end()}>

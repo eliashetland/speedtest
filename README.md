@@ -12,6 +12,7 @@ server/src/
   games/duel/       Duel rules, and who meets whom
   games/last-standing/  Last Man Standing rules
   games/bomb/       Bomb rules
+  games/reflex/     Reflex rules
   games/board.ts    the colored slots on the screens
   rooms.ts          what a room holds
   membership.ts     creating, entering and leaving rooms
@@ -25,6 +26,7 @@ client/src/
   games/duel/       Duel screen and settings
   games/last-standing/  Last Man Standing screen
   games/bomb/       Bomb screen and settings
+  games/reflex/     Reflex screen and settings
   games/common/     what both games use: the tap slots, shatter effect, scoreboard
   lib/session.svelte.ts   the app's state and everything it sends to the server
 
