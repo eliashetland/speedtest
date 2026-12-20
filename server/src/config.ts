@@ -2,7 +2,7 @@
 import type { Color, Duration, GameType } from '../../shared/events.ts'
 
 export const MIN_PLAYERS = 2
-export const GAME_TYPES: GameType[] = ['chaos', 'duel']
+export const GAME_TYPES: GameType[] = ['chaos', 'duel', 'last-standing']
 
 // One color per player, so this list also sets the maximum lobby size
 export const COLORS: Color[] = [

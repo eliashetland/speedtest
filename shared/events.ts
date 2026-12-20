@@ -2,7 +2,16 @@ export type ColorId =
   | 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange' | 'pink' | 'cyan'
   | 'lime' | 'brown' | 'white' | 'gray' | 'navy' | 'maroon' | 'teal' | 'lavender'
 
-export type GameType = 'chaos' | 'duel'
+export type GameType = 'chaos' | 'duel' | 'last-standing'
+
+export interface Survival {
+  round: number
+  /** The players still in */
+  aliveIds: string[]
+  /** Waiting for the colors, then tapping them, then showing who is out */
+  stage: 'ready' | 'live' | 'out'
+  outId: string | null
+}
 
 export interface Duel {
   number: number
@@ -46,6 +55,8 @@ export interface StartOptions {
 }
 
 export interface Lobby {
+  /** The current round, when playing Last Man Standing */
+  survival: Survival | null
   /** The current duel, when playing Duel */
   duel: Duel | null
   code: string

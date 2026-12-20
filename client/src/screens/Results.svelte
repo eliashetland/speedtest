@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw'
   import type { Lobby } from '../../../shared/events.ts'
   import ColorBadge from '../components/ColorBadge.svelte'
@@ -13,7 +14,7 @@
 </script>
 
 <main class="screen">
-  <h2>Time's up!</h2>
+  <h2>{lobby.gameType === 'chaos' ? "Time's up!" : 'Game over'}</h2>
   <Podium players={session.contestants} colors={lobby.colors} myId={session.me?.id} />
 
   <!-- Everyone who didn't make the podium -->
@@ -33,7 +34,12 @@
   <div class="actions">
     <ErrorMessage />
     {#if session.isHost}
-      <button class="btn primary" disabled={!session.connected} onclick={() => session.end()}>Back to lobby <RotateCcw size={20} /></button>
+      <button class="btn primary" disabled={!session.connected || !lobby.ready} onclick={() => session.start()}>
+        Start over <RotateCcw size={20} />
+      </button>
+      <button class="btn secondary" disabled={!session.connected} onclick={() => session.end()}>
+        Back to lobby <ArrowLeft size={20} />
+      </button>
     {:else}
       <p class="muted">Waiting for the host…</p>
     {/if}

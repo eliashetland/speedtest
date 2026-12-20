@@ -11,7 +11,7 @@
 
 {#if lobby.gameType === 'chaos'}
   <ChaosSettings />
-{:else}
+{:else if lobby.gameType === 'duel'}
   <DuelSettings />
 {/if}
 <button class="btn primary" disabled={!session.connected || !lobby.ready} onclick={() => session.start()}>

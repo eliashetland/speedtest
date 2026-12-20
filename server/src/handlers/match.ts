@@ -12,7 +12,8 @@ export function matchHandlers(socket: GameSocket) {
     const found = asHost(socket, reply, 'Only the host can start')
     if (!found) return
     const { room } = found
-    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    // Also allowed from the results screen, to start over
+    if (room.phase === 'playing') return reply({ ok: false, error: 'Game has already started' })
     const players = active(room)
     if (players.length < MIN_PLAYERS || players.some((p) => p.color === null)) {
       return reply({ ok: false, error: 'Not everyone is ready' })

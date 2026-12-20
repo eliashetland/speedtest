@@ -10,6 +10,7 @@ server/src/
   handlers/         one function per message from a phone: lobby.ts, match.ts
   games/chaos/      Chaos rules
   games/duel/       Duel rules, and who meets whom
+  games/last-standing/  Last Man Standing rules
   games/board.ts    the colored slots on the screens
   rooms.ts          what a room holds
   membership.ts     creating, entering and leaving rooms
@@ -21,6 +22,7 @@ client/src/
   components/       pieces used by the screens
   games/chaos/      Chaos screen and settings
   games/duel/       Duel screen and settings
+  games/last-standing/  Last Man Standing screen
   games/common/     what both games use: the tap slots, shatter effect, scoreboard
   lib/session.svelte.ts   the app's state and everything it sends to the server
 

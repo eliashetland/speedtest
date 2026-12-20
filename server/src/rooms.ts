@@ -1,5 +1,5 @@
 // The rooms that currently exist, and helpers for reading and updating them
-import type { ColorId, GameType, Phase, Player } from '../../shared/events.ts'
+import type { ColorId, GameType, Phase, Player, Survival } from '../../shared/events.ts'
 import { COLORS, MIN_PLAYERS } from './config.ts'
 import type { ChaosState } from './games/chaos/highlights.ts'
 import type { DuelState } from './games/duel/duel.ts'
@@ -18,6 +18,7 @@ export interface Room {
   placedAt: Map<ColorId, number>
   chaos: ChaosState
   duel: DuelState
+  survival: Survival | null
 }
 
 export const rooms = new Map<string, Room>()
@@ -45,6 +46,7 @@ export function broadcast(room: Room) {
     gameType,
     phase,
     duel: room.duel.current,
+    survival: room.survival,
     timeLeft: phase === 'playing' ? Math.max(0, room.endsAt - Date.now()) : 0,
     players,
     colors: COLORS,
