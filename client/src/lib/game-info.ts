@@ -13,7 +13,8 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
     name: 'Chaos',
     icon: Shuffle,
     rules: [
-      'Tap your own color: 1 point. Tap another’s and they get it.',
+      'Colors jump between the phones. Tap yours to score.',
+      'Tap someone else’s and they get the point.',
       'Most points when time is up wins.',
     ],
   },
@@ -21,41 +22,45 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
     name: 'Duel',
     icon: Swords,
     rules: [
-      'Two players, both colors on one phone.',
-      'Tap yours first to win the point.',
+      'Two players at a time. Both colors show up on one phone.',
+      'Whoever’s color is tapped first gets the point.',
+      'Most points wins.',
     ],
   },
   'last-standing': {
     name: 'Last Man Standing',
     icon: Trophy,
     rules: [
-      'Tap your color. The last one left is out.',
-      'Last player standing wins.',
+      'All colors appear at once. Tap yours, fast!',
+      'The last color left is out.',
+      'Survive every round to win.',
     ],
   },
   bomb: {
     name: 'Bomb',
     icon: BombIcon,
     rules: [
-      'Pass the bomb on. Holding it when it blows puts you out.',
-      'Random order: tap the bomb.',
-      'Targeted: tap a player’s color.',
+      'Got the bomb? Pass it on before it blows.',
+      'Random order: tap the bomb. Targeted: tap who gets it.',
+      'Last one standing wins.',
     ],
   },
   reflex: {
     name: 'Reflex',
     icon: Timer,
     rules: [
-      'Tap as fast as you can when the screen turns green.',
-      'Too early and you miss the round.',
+      'Wait for green, then tap. Fastest wins the round.',
+      'Tap too early and you miss it.',
+      'Most rounds wins.',
     ],
   },
   solo: {
     name: 'Solo',
     icon: User,
     rules: [
-      'Take turns. Your color jumps between the phones.',
+      'One player at a time. Chase your color across the phones.',
       'Color +1, empty space −1, mine −2.',
+      'Highest score wins.',
     ],
   },
 }

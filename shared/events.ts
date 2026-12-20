@@ -75,6 +75,9 @@ export interface Player {
   slots: [Slot, Slot]
 }
 
+/** The host's choices for the next game, shown to everyone in the lobby */
+export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines'>
+
 export interface StartOptions {
   /** Chaos: length of the game in seconds. Solo: length of each turn */
   duration: Duration
@@ -105,6 +108,8 @@ export interface OpenRoom {
 }
 
 export interface Lobby {
+  /** Null until the host's phone has sent them */
+  settings: Settings | null
   /** Bomb: the host's choice of how it is passed on */
   bombMode: BombMode
   /** Whether the room is in the list of open rooms */
@@ -165,6 +170,8 @@ export interface ClientToServerEvents {
   'lobby:playing': (playing: boolean, reply: (result: Result) => void) => void
   /** Host only. Turns teams on or off */
   'lobby:teams': (teams: boolean, reply: (result: Result) => void) => void
+  /** Host only. Passes on what is picked, so the others can see it */
+  'lobby:settings': (settings: Settings, reply: (result: Result) => void) => void
   /** Host only. How many teams there are */
   'lobby:teamCount': (count: number, reply: (result: Result) => void) => void
   /** Moves you to another team */

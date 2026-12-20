@@ -1,5 +1,5 @@
 // Everything that happens before a game starts
-import { BOMB_MODES, COLORS, GAME_TYPES, MAX_TEAMS } from '../config.ts'
+import { BOMB_MODES, COLORS, DURATIONS, GAME_TYPES, MAX_TEAMS } from '../config.ts'
 import { io, type GameSocket } from '../io.ts'
 import { createRoom, enter, leave } from '../membership.ts'
 import { openRooms, WATCHERS } from '../open-rooms.ts'
@@ -105,6 +105,21 @@ export function lobbyHandlers(socket: GameSocket) {
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
     room.teams = teams
     dropSharedColors(room)
+    reply({ ok: true })
+    broadcast(room)
+  })
+
+  socket.on('lobby:settings', (settings, reply) => {
+    if (typeof reply !== 'function') return
+    const { duration, duels, rounds, mines } = settings ?? {}
+    const valid =
+      DURATIONS.includes(duration) && Number.isInteger(duels) && duels >= 1 && duels <= 30 && [3, 5, 10].includes(rounds) && typeof mines === 'boolean'
+    if (!valid) return reply({ ok: false, error: 'Invalid request' })
+    const found = asHost(socket, reply, 'Only the host can change this')
+    if (!found) return
+    const { room } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    room.settings = { duration, duels, rounds, mines }
     reply({ ok: true })
     broadcast(room)
   })

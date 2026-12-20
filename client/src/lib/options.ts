@@ -4,8 +4,8 @@ import type { BombMode, Duration, ReflexRounds } from '../../../shared/events.ts
 export const reflexRounds: ReflexRounds[] = [3, 5, 10]
 
 export const bombModes: Record<BombMode, { name: string; summary: string }> = {
-  order: { name: 'Random order', summary: 'Tap the bomb, and it goes to the next player in a shuffled order.' },
-  targeted: { name: 'Targeted', summary: 'You choose who gets it, by tapping their color.' },
+  order: { name: 'Random order', summary: 'Tap the bomb to pass it to whoever is next.' },
+  targeted: { name: 'Targeted', summary: 'Tap a player’s color to send it to them.' },
 }
 
 export const durations: Duration[] = [15, 30, 60]

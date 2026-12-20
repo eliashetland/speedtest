@@ -31,6 +31,11 @@
       ? lobby.teamColors.some((color, team) => color === id && team !== session.me?.team)
       : lobby.players.some((p) => p.color === id && !session.isMe(p.id))
 
+  // Runs again whenever one of the choices changes
+  $effect(() => {
+    if (session.isHost) session.shareSettings()
+  })
+
   function pick(id: ColorId) {
     session.pickColor(id)
     picking = false

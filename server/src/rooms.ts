@@ -1,5 +1,5 @@
 // The rooms that currently exist, and helpers for reading and updating them
-import type { BombMode, ColorId, GameType, Phase, Player, Reflex, Survival } from '../../shared/events.ts'
+import type { BombMode, ColorId, GameType, Phase, Player, Reflex, Settings, Survival } from '../../shared/events.ts'
 import { COLORS, MIN_PLAYERS } from './config.ts'
 import type { ChaosState } from './games/chaos/highlights.ts'
 import type { BombState } from './games/bomb/bomb.ts'
@@ -22,6 +22,8 @@ export interface Room {
   perColor: number
   phase: Phase
   bombMode: BombMode
+  /** Only for showing: a game starts with what is sent along with game:start */
+  settings: Settings | null
   /** The host's choice to show the room to people without the code */
   listed: boolean
   /** The one pending timer: end of a Chaos game, or the next step of a duel */
@@ -92,6 +94,7 @@ export function broadcast(room: Room) {
     minPlayers: MIN_PLAYERS[gameType],
     listed: room.listed,
     bombMode: room.bombMode,
+    settings: room.settings,
     ready: isReady(room),
     teamColors: room.teamColors,
     unevenTeams: teamsOn(room) && unevenTeams(room),

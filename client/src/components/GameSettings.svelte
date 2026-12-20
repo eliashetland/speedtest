@@ -1,8 +1,9 @@
-<!-- The extra rules for the chosen game. The host picks them, and only some are shown to others -->
+<!-- The extra rules for the chosen game. The host picks them, and everyone else sees what is picked -->
 <script lang="ts">
   import type { Lobby } from '../../../shared/events.ts'
   import { session } from '../lib/session.svelte'
   import BombSettings from '../games/bomb/BombSettings.svelte'
+  import SettingsSummary from './SettingsSummary.svelte'
   import ChaosSettings from '../games/chaos/ChaosSettings.svelte'
   import DuelSettings from '../games/duel/DuelSettings.svelte'
   import ReflexSettings from '../games/reflex/ReflexSettings.svelte'
@@ -11,9 +12,11 @@
   let { lobby }: { lobby: Lobby } = $props()
 </script>
 
-{#if lobby.gameType === 'bomb'}
+{#if !session.isHost}
+  <SettingsSummary {lobby} />
+{:else if lobby.gameType === 'bomb'}
   <BombSettings {lobby} />
-{:else if session.isHost}
+{:else}
   {#if lobby.gameType === 'chaos'}
     <ChaosSettings {lobby} />
   {:else if lobby.gameType === 'solo'}

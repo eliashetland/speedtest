@@ -129,6 +129,12 @@ class Session {
     socket.emit('lobby:teams', teams, this.reply)
   }
 
+  /** Sends the host's choices on, for the others to see */
+  shareSettings() {
+    const { duration, duels, rounds, mines } = this
+    socket.emit('lobby:settings', { duration, duels, rounds, mines }, this.reply)
+  }
+
   setTeamCount(count: number) {
     this.error = ''
     socket.emit('lobby:teamCount', count, this.reply)
