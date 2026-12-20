@@ -51,11 +51,11 @@
 
   <div class="actions">
     <ErrorMessage />
-    {#if session.isHost && session.needsTeamChoice}
-      <p class="muted">The teams changed. Go back to the lobby to choose the colors per team.</p>
+    {#if session.isHost && lobby.unevenTeams}
+      <p class="muted">The teams are uneven now. Go back to the lobby to fix them.</p>
     {/if}
     {#if session.isHost}
-      <button class="btn primary" disabled={!session.connected || !lobby.ready || session.needsTeamChoice} onclick={() => session.start()}>
+      <button class="btn primary" disabled={!session.connected || !lobby.ready} onclick={() => session.start()}>
         Start over <RotateCcw size={20} />
       </button>
       <button class="btn secondary" disabled={!session.connected} onclick={() => session.end()}>

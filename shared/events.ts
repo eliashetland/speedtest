@@ -65,6 +65,8 @@ export interface Player {
   name: string
   color: ColorId | null
   score: number
+  /** Chaos in teams: which team they are on, counted from 0 */
+  team: number | null
   /** False for a host who only manages the game */
   playing: boolean
   /** Quickest tap this game in milliseconds, from the color appearing */
@@ -78,8 +80,6 @@ export interface StartOptions {
   duration: Duration
   /** Duel: how many duels each player gets */
   duels: number
-  /** Chaos in teams: colors per team, or null for the suggested number */
-  perTeam: number | null
   /** Solo: add a mine that costs points */
   mines: boolean
   /** Reflex: how many rounds */
@@ -93,17 +93,6 @@ export interface Bomb extends Survival {
   slot: SlotIndex
   /** Counts handovers, so a late tap can be told apart */
   passes: number
-}
-
-/** How many of its color each team gets on the board */
-export interface Clickables {
-  /** The biggest team's size, or fewer if the screens can't fit that */
-  suggested: number
-  max: number
-  /** The teams are so uneven that the host has to decide */
-  mustChoose: boolean
-  /** The team sizes, so a choice can be dropped when they change */
-  lineup: string
 }
 
 /** A room shown to people who haven't joined one */
@@ -122,10 +111,12 @@ export interface Lobby {
   listed: boolean
   /** The current turn, when playing Solo */
   solo: Solo | null
-  /** Set when teams are on and at least two have formed */
-  clickables: Clickables | null
-  /** Chaos in teams: players who pick the same color are a team */
+  /** Teams differ by more than one player, so the game can't start */
+  unevenTeams: boolean
+  /** Chaos in teams: players are divided into teams, and each team has a color */
   teams: boolean
+  /** One per team, chosen by its players */
+  teamColors: (ColorId | null)[]
   /** The current round, when playing Reflex */
   reflex: Reflex | null
   /** The current round, when playing Bomb */
@@ -174,6 +165,10 @@ export interface ClientToServerEvents {
   'lobby:playing': (playing: boolean, reply: (result: Result) => void) => void
   /** Host only. Turns teams on or off */
   'lobby:teams': (teams: boolean, reply: (result: Result) => void) => void
+  /** Host only. How many teams there are */
+  'lobby:teamCount': (count: number, reply: (result: Result) => void) => void
+  /** Moves you to another team */
+  'lobby:team': (team: number, reply: (result: Result) => void) => void
   /** Host only. Shows or hides the room in the list of open rooms */
   'lobby:listed': (listed: boolean, reply: (result: Result) => void) => void
   /** Start or stop receiving the list of open rooms */

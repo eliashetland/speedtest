@@ -1,5 +1,5 @@
 // Everything that happens before a game starts
-import { BOMB_MODES, COLORS, GAME_TYPES } from '../config.ts'
+import { BOMB_MODES, COLORS, GAME_TYPES, MAX_TEAMS } from '../config.ts'
 import { io, type GameSocket } from '../io.ts'
 import { createRoom, enter, leave } from '../membership.ts'
 import { openRooms, WATCHERS } from '../open-rooms.ts'
@@ -58,10 +58,18 @@ export function lobbyHandlers(socket: GameSocket) {
     const { room, player } = found
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
     if (!player.playing) return reply({ ok: false, error: 'You are only managing this game' })
-    if (!teamsOn(room) && [...room.players.values()].some((p) => p !== player && p.color === color)) {
+    if (teamsOn(room)) {
+      // The color is the whole team's
+      if (player.team === null) return reply({ ok: false, error: 'You are not on a team' })
+      if (room.teamColors.some((c, team) => c === color && team !== player.team)) {
+        return reply({ ok: false, error: 'Another team has that color' })
+      }
+      room.teamColors[player.team] = color
+    } else if ([...room.players.values()].some((p) => p !== player && p.color === color)) {
       return reply({ ok: false, error: 'Color is already taken' })
+    } else {
+      player.color = color
     }
-    player.color = color
     reply({ ok: true })
     broadcast(room)
   })
@@ -97,6 +105,32 @@ export function lobbyHandlers(socket: GameSocket) {
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
     room.teams = teams
     dropSharedColors(room)
+    reply({ ok: true })
+    broadcast(room)
+  })
+
+  socket.on('lobby:teamCount', (count, reply) => {
+    if (typeof reply !== 'function') return
+    if (!Number.isInteger(count) || count < 2 || count > MAX_TEAMS) return reply({ ok: false, error: 'Invalid number of teams' })
+    const found = asHost(socket, reply, 'Only the host can change this')
+    if (!found) return
+    const { room } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    room.teamColors = Array.from({ length: count }, (_, team) => room.teamColors[team] ?? null)
+    reply({ ok: true })
+    broadcast(room)
+  })
+
+  socket.on('lobby:team', (team, reply) => {
+    if (typeof reply !== 'function') return
+    const found = findRoom(socket)
+    if (!found) return reply({ ok: false, error: 'You are not in a lobby' })
+    const { room, player } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    if (!teamsOn(room) || !player.playing || !Number.isInteger(team) || team < 0 || team >= room.teamColors.length) {
+      return reply({ ok: false, error: 'No such team' })
+    }
+    player.team = team
     reply({ ok: true })
     broadcast(room)
   })

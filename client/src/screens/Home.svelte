@@ -1,5 +1,6 @@
 <!-- The first screen: create a room or join one. Asks for your name the first time -->
 <script lang="ts">
+  import ColorBadge from '../components/ColorBadge.svelte'
   import ColorPicker from '../components/ColorPicker.svelte'
   import Check from '@lucide/svelte/icons/check'
   import LogIn from '@lucide/svelte/icons/log-in'
@@ -17,6 +18,7 @@
   const linked = session.code
   // Whether the name shows as a field, or as a greeting
   let editing = $state(!session.name)
+  let favorite = $derived(session.colors.find((c) => c.id === session.favorite))
   // There is a greeting to go back to
   let renaming = $state(false)
 
@@ -66,7 +68,13 @@
         />
       {/if}
     {:else}
-      <h2>Welcome back<br />{session.name}</h2>
+      <h2>
+        Welcome back<br />
+        <span class="who">
+          {#if favorite}<ColorBadge color={favorite} />{/if}
+          {session.name}
+        </span>
+      </h2>
     {/if}
     <ErrorMessage />
     <!-- The first button is the one the keyboard's Enter key presses -->
@@ -96,6 +104,13 @@
   h2 {
     overflow-wrap: anywhere;
     margin-bottom: 1rem;
+  }
+
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
   }
 
   .home {

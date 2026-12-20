@@ -3,7 +3,7 @@ import type { BombMode, ColorId, GameType, Phase, Player, Reflex, Survival } fro
 import { COLORS, MIN_PLAYERS } from './config.ts'
 import type { ChaosState } from './games/chaos/highlights.ts'
 import type { BombState } from './games/bomb/bomb.ts'
-import { clickables } from './games/chaos/teams.ts'
+import { arrangeTeams, emptyTeam, unevenTeams } from './games/chaos/teams.ts'
 import type { DuelState } from './games/duel/duel.ts'
 import type { SoloState } from './games/solo/solo.ts'
 import { io, type GameSocket } from './io.ts'
@@ -16,6 +16,8 @@ export interface Room {
   gameType: GameType
   /** The host's teams setting. Only Chaos uses it, see teamsOn */
   teams: boolean
+  /** One per team, so its length is the number of teams */
+  teamColors: (ColorId | null)[]
   /** Chaos: how many of each color are on the board in this game */
   perColor: number
   phase: Phase
@@ -61,15 +63,16 @@ export function dropSharedColors(room: Room) {
   }
 }
 
-// Enough players, all with a color. With teams there must also be someone to play against
+// Enough players, all with a color. With teams every team needs players, and they must be even
 export function isReady(room: Room) {
   const players = active(room)
   if (players.length < MIN_PLAYERS[room.gameType] || players.some((p) => p.color === null)) return false
-  return !teamsOn(room) || new Set(players.map((p) => p.color)).size > 1
+  return !teamsOn(room) || (!emptyTeam(room) && !unevenTeams(room))
 }
 
 // Sends everyone in the room its full current state
 export function broadcast(room: Room) {
+  if (room.phase !== 'playing') arrangeTeams(room) // the teams stay as they are during a game
   const players = [...room.players.values()]
   const { code, hostId, gameType, phase } = room
   io.to(code).emit('lobby:update', {
@@ -90,7 +93,8 @@ export function broadcast(room: Room) {
     listed: room.listed,
     bombMode: room.bombMode,
     ready: isReady(room),
-    clickables: teamsOn(room) ? clickables(room) : null,
+    teamColors: room.teamColors,
+    unevenTeams: teamsOn(room) && unevenTeams(room),
   })
   announceOpenRooms()
 }

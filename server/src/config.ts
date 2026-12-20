@@ -1,6 +1,8 @@
 // Settings you may want to tweak
 import type { BombMode, Color, Duration, GameType } from '../../shared/events.ts'
 
+export const MAX_TEAMS = 8
+
 export const MIN_PLAYERS: Record<GameType, number> = {
   chaos: 2,
   duel: 2,

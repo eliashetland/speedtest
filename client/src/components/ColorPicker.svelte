@@ -1,4 +1,4 @@
-<!-- One row of colors to swipe through, or all of them in a grid. Mine comes first, taken ones last -->
+<!-- One row of colors to swipe through, or all of them in a grid. Always in the same order -->
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import ChevronUp from '@lucide/svelte/icons/chevron-up'
@@ -14,16 +14,12 @@
     selected: ColorId | null | undefined
     /** Colors that can't be picked */
     taken?: (id: ColorId) => boolean
-    /** A number to show on a color */
-    count?: (id: ColorId) => number
     onpick: (id: ColorId) => void
   }
 
-  let { title, colors, selected, taken = () => false, count = () => 0, onpick }: Props = $props()
+  let { title, colors, selected, taken = () => false, onpick }: Props = $props()
 
   let expanded = $state(false)
-  const rank = (id: ColorId) => (id === selected ? 0 : taken(id) ? 2 : 1)
-  let sorted = $derived(colors.toSorted((a, b) => rank(a.id) - rank(b.id)))
 </script>
 
 <div class="heading">
@@ -33,14 +29,8 @@
     {#if expanded}<ChevronUp size={18} />{:else}<ChevronDown size={18} />{/if}
   </button>
 </div>
-<div
-  class={['colors', expanded && 'grid']}
-  {@attach (row) => {
-    // My color moves to the front, so go there when it changes
-    if (selected) row.scrollLeft = 0
-  }}
->
-  {#each sorted as color (color.id)}
+<div class={['colors', expanded && 'grid']}>
+  {#each colors as color (color.id)}
     <button
       type="button"
       class="color"
@@ -52,7 +42,6 @@
       onclick={() => onpick(color.id)}
     >
       <ColorIcon id={color.id} size={32} />
-      {#if count(color.id)}<span class="count">{count(color.id)}</span>{/if}
     </button>
   {/each}
 </div>
@@ -107,14 +96,6 @@
     width: auto;
     height: 3.75rem;
     aspect-ratio: auto;
-  }
-
-  .count {
-    position: absolute;
-    top: 0.25rem;
-    right: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 800;
   }
 
   .color {

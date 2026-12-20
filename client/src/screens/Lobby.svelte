@@ -25,10 +25,11 @@
 
   let showColors = $derived(session.me?.playing && (picking || !session.me.color))
 
-  const owners = (id: ColorId) => lobby.players.filter((p) => p.color === id)
-  // In teams a color can be shared, so none is ever taken
-  const taken = (id: ColorId) => !lobby.teams && owners(id).some((p) => !session.isMe(p.id))
-  const members = (id: ColorId) => (lobby.teams ? owners(id).length : 0)
+  // A color belongs to one player, or in teams to one team
+  const taken = (id: ColorId) =>
+    lobby.teams
+      ? lobby.teamColors.some((color, team) => color === id && team !== session.me?.team)
+      : lobby.players.some((p) => p.color === id && !session.isMe(p.id))
 
   function pick(id: ColorId) {
     session.pickColor(id)
@@ -50,27 +51,26 @@
   </RoomInvite>
 
   <section class="panel">
+    <h3>Game</h3>
+    <GamePicker {lobby} />
+    <GameSettings {lobby} />
+  </section>
+
+  <section class="panel">
     <div>
       <PlayerList {lobby} bind:picking />
       {#if showColors}
         <div class="picker" transition:slide={{ duration: slideMs() }}>
           <ColorPicker
-            title={lobby.teams ? 'Pick your team: same color, same team' : 'Pick your color'}
+            title={lobby.teams ? 'Pick your team’s color' : 'Pick your color'}
             colors={lobby.colors}
             selected={session.me?.color}
             {taken}
-            count={members}
             onpick={pick}
           />
         </div>
       {/if}
     </div>
-  </section>
-
-  <section class="panel">
-    <h3>Game</h3>
-    <GamePicker {lobby} />
-    <GameSettings {lobby} />
   </section>
 
   <div class={['actions', { pinned: session.isHost }]} bind:offsetHeight={null, (height) => (bar = height!)}>
@@ -80,10 +80,12 @@
         {session.isHost ? 'Ready to start!' : 'Waiting for the host to start…'}
       {:else if session.contestants.length < lobby.minPlayers}
         Waiting for {lobby.minPlayers === 1 ? 'a player' : `at least ${lobby.minPlayers} players`}…
-      {:else if lobby.teams && session.contestants.every((p) => p.color !== null)}
-        Waiting for at least two teams…
+      {:else if lobby.teams && lobby.teamColors.some((_, team) => !session.contestants.some((p) => p.team === team))}
+        Every team needs a player
+      {:else if lobby.unevenTeams}
+        Teams can differ by at most 1 player
       {:else}
-        Waiting for everyone to pick a color…
+        Waiting for {lobby.teams ? 'every team' : 'everyone'} to pick a color…
       {/if}
     </p>
     {#if session.isHost}
@@ -94,8 +96,22 @@
 
 <style>
   /* The invite starts at the very top, and has its own room above */
+  /* Fades in on arrival. Only opacity: moving it would unfix the host's bar */
   main {
     padding-top: 0;
+    animation: arrive 0.3s ease-out;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    main {
+      animation: none;
+    }
   }
 
   .actions {

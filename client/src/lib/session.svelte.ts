@@ -35,15 +35,6 @@ class Session {
   rounds = $state<ReflexRounds>(5)
   /** Solo only */
   mines = $state(false)
-  /** The host's colors per team, for the team sizes it was chosen for */
-  teamChoice = $state<{ lineup: string; value: number } | null>(null)
-
-  perTeam = $derived.by(() => {
-    const clickables = this.lobby?.clickables
-    if (!clickables || this.teamChoice?.lineup !== clickables.lineup) return null
-    return Math.min(this.teamChoice.value, clickables.max)
-  })
-  needsTeamChoice = $derived(Boolean(this.lobby?.clickables?.mustChoose) && this.perTeam === null)
   /** Unset means everyone meets every opponent twice */
   chosenDuels = $state<number | null>(null)
 
@@ -122,6 +113,8 @@ class Session {
   }
 
   pickColor(color: ColorId) {
+    // The first color ever picked becomes the favorite, until another is chosen on the start screen
+    if (!this.favorite) this.setFavorite(color)
     this.error = ''
     socket.emit('lobby:color', color, this.reply)
   }
@@ -134,6 +127,16 @@ class Session {
   setTeams(teams: boolean) {
     this.error = ''
     socket.emit('lobby:teams', teams, this.reply)
+  }
+
+  setTeamCount(count: number) {
+    this.error = ''
+    socket.emit('lobby:teamCount', count, this.reply)
+  }
+
+  joinTeam(team: number) {
+    this.error = ''
+    socket.emit('lobby:team', team, this.reply)
   }
 
   setListed(listed: boolean) {
@@ -159,7 +162,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, perTeam: this.perTeam, mines: this.mines }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines }, this.reply)
   }
 
   end() {

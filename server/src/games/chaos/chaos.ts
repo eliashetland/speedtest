@@ -6,7 +6,7 @@ import { active, broadcast, teamsOn, type Room } from '../../rooms.ts'
 import { finish, place } from '../board.ts'
 import type { Game } from '../types.ts'
 import { highlight, newChaosState } from './highlights.ts'
-import { clickables } from './teams.ts'
+import { colorsPerTeam } from './teams.ts'
 
 // The colors in play: one per player, or one per team
 const colorsInPlay = (room: Room) => new Set(active(room).map((p) => p.color!))
@@ -29,17 +29,12 @@ function fillBoard(room: Room) {
 }
 
 export const chaos: Game = {
-  check({ duration, perTeam }, room) {
-    if (!DURATIONS.includes(duration)) return 'Unknown game length'
-    const teams = teamsOn(room) ? clickables(room) : null
-    if (!teams) return null
-    if (perTeam == null) return teams.mustChoose ? 'Choose how many colors each team gets' : null
-    return Number.isInteger(perTeam) && perTeam >= 1 && perTeam <= teams.max ? null : 'Unknown number of colors'
+  check({ duration }) {
+    return DURATIONS.includes(duration) ? null : 'Unknown game length'
   },
 
-  start(room, { duration, perTeam }) {
-    const teams = teamsOn(room) ? clickables(room) : null
-    room.perColor = teams ? (perTeam ?? teams.suggested) : 1
+  start(room, { duration }) {
+    room.perColor = teamsOn(room) ? colorsPerTeam(room) : 1
     room.chaos = newChaosState()
     room.endsAt = Date.now() + duration * 1000
     room.timer = setTimeout(() => {
@@ -69,8 +64,8 @@ export const chaos: Game = {
     const teammate = active(room).find((p) => p.color === leaver.color)
     if (teammate) teammate.score += leaver.score
     if (colorsInPlay(room).size < 2) return finish(room)
-    // There are fewer screens now, so there may not be room for as many
-    room.perColor = Math.min(room.perColor, Math.floor((active(room).length * 2 - 1) / colorsInPlay(room).size))
+    // The biggest team may be smaller now
+    if (teamsOn(room)) room.perColor = colorsPerTeam(room)
     fillBoard(room)
   },
 }

@@ -26,6 +26,7 @@ export function createRoom(hostId: string) {
     players: new Map(),
     gameType: 'chaos', // until the host picks another in the lobby
     teams: false,
+    teamColors: [null, null],
     perColor: 1,
     phase: 'lobby',
     listed: false,
@@ -44,7 +45,7 @@ export function createRoom(hostId: string) {
 }
 
 export function enter(socket: GameSocket, room: Room, name: string) {
-  const player: Player = { id: socket.id, name, color: null, score: 0, playing: true, fastest: null, slots: [null, null] }
+  const player: Player = { id: socket.id, name, color: null, team: null, score: 0, playing: true, fastest: null, slots: [null, null] }
   room.players.set(socket.id, player)
   socket.join(room.code)
   return player

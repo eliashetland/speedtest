@@ -7,6 +7,6 @@
   let { lobby }: { lobby: Lobby } = $props()
 </script>
 
-<button class="btn primary" disabled={!session.connected || !lobby.ready || session.needsTeamChoice} onclick={() => session.start()}>
+<button class="btn primary" disabled={!session.connected || !lobby.ready} onclick={() => session.start()}>
   Start game <Play size={20} />
 </button>

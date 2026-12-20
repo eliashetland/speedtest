@@ -10,4 +10,6 @@ export const bombModes: Record<BombMode, { name: string; summary: string }> = {
 
 export const durations: Duration[] = [15, 30, 60]
 
+export const MAX_TEAMS = 8 // the server's limit too
+
 export const MAX_DUELS = 30 // per player, the server's limit too

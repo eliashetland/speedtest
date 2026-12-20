@@ -1,17 +1,31 @@
 <script lang="ts">
+  import NumberPicker from '../../components/NumberPicker.svelte'
   import type { Lobby } from '../../../../shared/events.ts'
-  import { durations } from '../../lib/options'
+  import { durations, MAX_TEAMS } from '../../lib/options'
   import { session } from '../../lib/session.svelte'
-  import TeamColors from './TeamColors.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
+
+  // One number for both settings: a single team means teams are off
+  function setTeams(count: number) {
+    if (count < 2) return session.setTeams(false)
+    if (!lobby.teams) session.setTeams(true)
+    session.setTeamCount(count)
+  }
 </script>
 
-<fieldset class="segmented">
-  <legend>Teams</legend>
-  <label><input type="radio" name="teams" checked={!lobby.teams} onchange={() => session.setTeams(false)} /> Off</label>
-  <label><input type="radio" name="teams" checked={lobby.teams} onchange={() => session.setTeams(true)} /> On</label>
-</fieldset>
+<div>
+  <h3>Teams</h3>
+  <NumberPicker
+    label="Number of teams"
+    noun="teams"
+    value={lobby.teams ? lobby.teamColors.length : 1}
+    min={1}
+    max={MAX_TEAMS}
+    show={(count) => (count < 2 ? 'Off' : count)}
+    onchange={setTeams}
+  />
+</div>
 
 <fieldset class="segmented">
   <legend>Game length</legend>
@@ -19,7 +33,3 @@
     <label><input type="radio" bind:group={session.duration} value={seconds} /> {seconds}s</label>
   {/each}
 </fieldset>
-
-{#if lobby.clickables}
-  <TeamColors clickables={lobby.clickables} />
-{/if}
