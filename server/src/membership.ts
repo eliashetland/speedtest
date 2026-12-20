@@ -29,6 +29,7 @@ export function createRoom(hostId: string) {
     teamColors: [null, null],
     perColor: 1,
     phase: 'lobby',
+    intro: null,
     listed: false,
     bombMode: 'order',
     settings: null,
@@ -68,6 +69,12 @@ export function leave(socket: GameSocket) {
   }
   // The longest-waiting player takes over as host
   if (room.hostId === socket.id) room.hostId = next
+  // Too few left to play: stop before it starts
+  if (room.phase === 'intro' && active(room).length < MIN_PLAYERS[room.gameType]) {
+    clearTimeout(room.timer)
+    room.intro = null
+    room.phase = 'lobby'
+  }
   if (room.phase === 'playing' && player.playing) {
     if (active(room).length < MIN_PLAYERS[room.gameType]) finish(room)
     else games[room.gameType].playerLeft(room, player)

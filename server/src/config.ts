@@ -1,6 +1,9 @@
 // Settings you may want to tweak
 import type { BombMode, Color, Duration, GameType } from '../../shared/events.ts'
 
+/** How long each step before a game is on screen */
+export const INTRO_MS = { rules: 6000, place: 4000, countdown: 3000 }
+
 export const MAX_TEAMS = 8
 
 export const MIN_PLAYERS: Record<GameType, number> = {

@@ -1,5 +1,5 @@
 // The rooms that currently exist, and helpers for reading and updating them
-import type { BombMode, ColorId, GameType, Phase, Player, Reflex, Settings, Survival } from '../../shared/events.ts'
+import type { BombMode, ColorId, GameType, IntroStage, Phase, Player, Reflex, Settings, Survival } from '../../shared/events.ts'
 import { COLORS, MIN_PLAYERS } from './config.ts'
 import type { ChaosState } from './games/chaos/highlights.ts'
 import type { BombState } from './games/bomb/bomb.ts'
@@ -21,6 +21,7 @@ export interface Room {
   /** Chaos: how many of each color are on the board in this game */
   perColor: number
   phase: Phase
+  intro: IntroStage | null
   bombMode: BombMode
   /** Only for showing: a game starts with what is sent along with game:start */
   settings: Settings | null
@@ -74,7 +75,8 @@ export function isReady(room: Room) {
 
 // Sends everyone in the room its full current state
 export function broadcast(room: Room) {
-  if (room.phase !== 'playing') arrangeTeams(room) // the teams stay as they are during a game
+  // The teams stay as they are during a game, and while it is about to start
+  if (room.phase === 'lobby' || room.phase === 'finished') arrangeTeams(room)
   const players = [...room.players.values()]
   const { code, hostId, gameType, phase } = room
   io.to(code).emit('lobby:update', {
@@ -83,12 +85,13 @@ export function broadcast(room: Room) {
     gameType,
     teams: teamsOn(room),
     phase,
+    intro: room.intro,
     duel: room.duel.current,
     survival: room.survival,
     bomb: room.bomb?.current ?? null,
     reflex: room.reflex,
     solo: room.solo?.current ?? null,
-    timeLeft: phase === 'playing' ? Math.max(0, room.endsAt - Date.now()) : 0,
+    timeLeft: phase === 'playing' || phase === 'intro' ? Math.max(0, room.endsAt - Date.now()) : 0,
     players,
     colors: COLORS,
     minPlayers: MIN_PLAYERS[gameType],

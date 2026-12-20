@@ -1,11 +1,12 @@
 // Starting, tapping and ending, for whichever game the room is playing
-import { clearBoard, finish } from '../games/board.ts'
+import { finish } from '../games/board.ts'
 import { passBomb } from '../games/bomb/bomb.ts'
 import { reflexTap } from '../games/reflex/reflex.ts'
 import { penalize } from '../games/solo/solo.ts'
+import { startIntro } from '../games/intro.ts'
 import { games } from '../games/index.ts'
 import type { GameSocket } from '../io.ts'
-import { active, broadcast, findRoom, isReady } from '../rooms.ts'
+import { broadcast, findRoom, isReady } from '../rooms.ts'
 import { asHost } from './validate.ts'
 
 export function matchHandlers(socket: GameSocket) {
@@ -15,8 +16,7 @@ export function matchHandlers(socket: GameSocket) {
     if (!found) return
     const { room } = found
     // Also allowed from the results screen, to start over
-    if (room.phase === 'playing') return reply({ ok: false, error: 'Game has already started' })
-    const players = active(room)
+    if (room.phase === 'playing' || room.phase === 'intro') return reply({ ok: false, error: 'Game has already started' })
     if (!isReady(room)) {
       return reply({ ok: false, error: 'Not everyone is ready' })
     }
@@ -25,14 +25,9 @@ export function matchHandlers(socket: GameSocket) {
     const error = game.check(settings, room)
     if (error) return reply({ ok: false, error })
 
-    room.phase = 'playing'
-    for (const player of players) {
-      player.score = 0
-      player.fastest = null
-    }
-    clearBoard(room)
     reply({ ok: true })
-    game.start(room, settings)
+    // Starting over from the results, everyone knows the rules and the phones are in place
+    startIntro(room, settings, room.phase === 'finished' ? 'countdown' : 'rules')
   })
 
   socket.on('game:press', (slot, color, phoneMs) => {
@@ -74,6 +69,7 @@ export function matchHandlers(socket: GameSocket) {
     const found = asHost(socket, reply, 'Only the host can end the game')
     if (!found) return
     finish(found.room)
+    found.room.intro = null
     found.room.phase = 'lobby'
     reply({ ok: true })
     broadcast(found.room)

@@ -12,6 +12,11 @@
   let { lobby }: { lobby: Lobby } = $props()
 </script>
 
+<!-- Last Man Standing has nothing to choose -->
+{#if lobby.gameType !== 'last-standing'}
+  <h3>Options</h3>
+{/if}
+
 {#if !session.isHost}
   <SettingsSummary {lobby} />
 {:else if lobby.gameType === 'bomb'}
@@ -27,3 +32,9 @@
     <ReflexSettings />
   {/if}
 {/if}
+
+<style>
+  h3 {
+    margin-bottom: -0.5rem; /* closer to the options than to what is above */
+  }
+</style>

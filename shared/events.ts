@@ -47,7 +47,11 @@ export interface Solo {
   stage: 'ready' | 'live'
 }
 
-export type Phase = 'lobby' | 'playing' | 'finished'
+/** What is shown between pressing start and the game: its rules, then where to put the
+    phones, then 3, 2, 1 */
+export type IntroStage = 'rules' | 'place' | 'countdown'
+
+export type Phase = 'intro' | 'lobby' | 'playing' | 'finished'
 export type Duration = 15 | 30 | 60
 export type SlotIndex = 0 | 1
 
@@ -134,6 +138,8 @@ export interface Lobby {
   hostId: string
   gameType: GameType
   phase: Phase
+  /** Set while the phase is 'intro' */
+  intro: IntroStage | null
   /** Milliseconds left of the game when this update was sent */
   timeLeft: number
   players: Player[]

@@ -3,8 +3,6 @@
   import { session } from '../../lib/session.svelte'
 </script>
 
-<p class="muted">Tapping an empty space costs 1 point.</p>
-
 <fieldset class="segmented">
   <legend>Time per player</legend>
   {#each durations as seconds (seconds)}

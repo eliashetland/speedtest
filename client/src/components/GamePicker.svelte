@@ -1,9 +1,7 @@
-<!-- The chosen game. The host can change it, and has its rules behind the "?".
-     Everyone else gets it as a title with the rules written out -->
+<!-- The chosen game and its rules. The host picks it from a list, everyone else gets a title -->
 <script lang="ts">
   import Check from '@lucide/svelte/icons/check'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
-  import Help from '@lucide/svelte/icons/circle-question-mark'
   import type { GameType, Lobby } from '../../../shared/events.ts'
   import { gameInfo } from '../lib/game-info'
   import { session } from '../lib/session.svelte'
@@ -11,7 +9,6 @@
   let { lobby }: { lobby: Lobby } = $props()
 
   let open = $state(false)
-  let rules = $state<HTMLDialogElement>()
 
   let game = $derived(gameInfo[lobby.gameType])
   let Icon = $derived(game.icon)
@@ -24,14 +21,11 @@
 
 {#if session.isHost}
   <div class="picker">
-    <div class="row">
-      <button class="chosen" aria-expanded={open} onclick={() => (open = !open)}>
-        <Icon size={24} />
-        <span>{game.name}</span>
-        <ChevronDown size={20} />
-      </button>
-      <button class="help" aria-label="Rules for {game.name}" onclick={() => rules?.showModal()}><Help /></button>
-    </div>
+    <button class="chosen" aria-expanded={open} onclick={() => (open = !open)}>
+      <Icon size={24} />
+      <span>{game.name}</span>
+      <ChevronDown size={20} />
+    </button>
 
     {#if open}
       <ul>
@@ -47,27 +41,16 @@
       </ul>
     {/if}
   </div>
-
-  <!-- A tap outside the box, on the dialog itself, closes it too -->
-  <dialog bind:this={rules} onclick={(e) => e.target === rules && rules.close()}>
-    <div class="box">
-      <h2><Icon size={28} /> {game.name}</h2>
-      {@render description()}
-      <button class="btn primary" onclick={() => rules?.close()}>Got it <Check size={20} /></button>
-    </div>
-  </dialog>
-{:else}
-  <div class="about">
-    <h4><Icon size={24} /> {game.name}</h4>
-    {@render description()}
-  </div>
 {/if}
 
-{#snippet description()}
+<div class="about">
+  {#if !session.isHost}
+    <h4><Icon size={24} /> {game.name}</h4>
+  {/if}
   {#each game.rules as rule (rule)}
     <p>{rule}</p>
   {/each}
-{/snippet}
+</div>
 
 <style>
   .picker,
@@ -84,11 +67,6 @@
     background: var(--surface);
   }
 
-  .row {
-    display: flex;
-    gap: 0.5rem;
-  }
-
   .chosen,
   li button {
     display: flex;
@@ -101,10 +79,6 @@
     background: transparent;
     font-weight: 700;
     text-align: left;
-  }
-
-  .chosen {
-    flex: 1;
   }
 
   li button {
@@ -122,19 +96,11 @@
     flex: 1;
   }
 
-  .help {
-    display: grid;
-    place-items: center;
-    width: 3.5rem;
-    border: 2px solid var(--line);
-    border-radius: 1rem;
-    background: transparent;
-  }
-
   .about {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    margin-bottom: 0.75rem; /* sets the settings below apart from the text */
     line-height: 1.45;
   }
 
@@ -148,33 +114,5 @@
     gap: 0.6rem;
     font-family: var(--display);
     font-size: 1.25rem;
-  }
-
-  dialog {
-    width: min(100% - 2.5rem, 24rem);
-    margin: auto;
-    border: 0;
-    border-radius: 1.5rem;
-    background: var(--surface);
-    color: var(--text);
-  }
-
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.7);
-  }
-
-  .box {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
-    line-height: 1.45;
-  }
-
-  h2 {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
   }
 </style>

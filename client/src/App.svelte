@@ -1,6 +1,7 @@
 <!-- Decides which screen to show -->
 <script lang="ts">
   import { onMount } from 'svelte'
+  import GameIntro from './games/GameIntro.svelte'
   import GameScreen from './games/GameScreen.svelte'
   import { session } from './lib/session.svelte'
   import Home from './screens/Home.svelte'
@@ -18,7 +19,9 @@
   <p class="connecting" role="status">Connecting…</p>
 {/if}
 
-{#if session.lobby?.phase === 'playing'}
+{#if session.lobby?.phase === 'intro'}
+  <GameIntro lobby={session.lobby} />
+{:else if session.lobby?.phase === 'playing'}
   <GameScreen lobby={session.lobby} />
 {:else if session.lobby?.phase === 'finished'}
   <Results lobby={session.lobby} />
