@@ -11,6 +11,15 @@ cd server && npm install && npm run dev   # :3000
 cd client && npm install && npm run dev   # http://localhost:5173
 ```
 
+To play on phones on the same network:
+
+```sh
+cd server && npm run dev
+cd client && npm run dev:lan
+```
+
+Open the `https://192.168.…` "Network" address that the client prints, on every device including this computer. The certificate is self-signed, so accept the browser's warning the first time.
+
 ## Deploy
 
 **Server** (any host that runs Node and supports WebSockets):

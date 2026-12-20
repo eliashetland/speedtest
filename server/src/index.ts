@@ -1,5 +1,5 @@
 import { Server, type Socket } from 'socket.io'
-import type { ClientToServerEvents, Player, ServerToClientEvents } from '../../shared/events.ts'
+import type { ClientToServerEvents, Color, ColorId, Duration, GameType, Highlight, Phase, Player, SlotIndex, ServerToClientEvents } from '../../shared/events.ts'
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>
 
@@ -10,41 +10,304 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(port, {
   cors: { origin: origins },
 })
 
-// lobby code -> socket id -> player
-const lobbies = new Map<string, Map<string, Player>>()
+const MIN_PLAYERS = 2
+const GAME_TYPES: GameType[] = ['chaos']
+const DURATIONS: Duration[] = [15, 30, 60] // seconds
+const STREAK_STEP = 10
+const COMEBACK_POINTS = 5
+// One color per player, so this list also sets the maximum lobby size
+const COLORS: Color[] = [
+  { id: 'red', name: 'Red', hex: '#e53935' },
+  { id: 'blue', name: 'Blue', hex: '#1e88e5' },
+  { id: 'yellow', name: 'Yellow', hex: '#fdd835' },
+  { id: 'green', name: 'Green', hex: '#43a047' },
+  { id: 'purple', name: 'Purple', hex: '#8e24aa' },
+  { id: 'orange', name: 'Orange', hex: '#fb8c00' },
+]
 
-function broadcast(code: string) {
-  const players = [...(lobbies.get(code)?.values() ?? [])]
-  io.to(code).emit('lobby:update', { code, players })
+interface Room {
+  hostId: string
+  gameType: GameType
+  phase: Phase
+  endsAt: number
+  timer?: NodeJS.Timeout
+  // For highlights, reset each game
+  placedAt: Map<ColorId, number> // when each color last appeared
+  streak: { id: string; count: number }
+  leader: string // the last player to take the sole lead
+  behind: Map<string, number> // furthest each player has trailed the leader
+  players: Map<string, Player> // keyed by socket id
 }
 
-function leave(socket: GameSocket) {
-  for (const [code, players] of lobbies) {
-    if (!players.delete(socket.id)) continue
-    socket.leave(code)
-    if (players.size === 0) lobbies.delete(code)
-    else broadcast(code)
+const lobbies = new Map<string, Room>()
+
+// The players taking part, which leaves out a host who only manages
+function active(room: Room) {
+  return [...room.players.values()].filter((p) => p.playing)
+}
+
+function broadcast(code: string) {
+  const room = lobbies.get(code)
+  if (!room) return
+  const players = [...room.players.values()]
+  const inGame = active(room)
+  const ready = inGame.length >= MIN_PLAYERS && inGame.every((p) => p.color !== null)
+  const { hostId, gameType, phase } = room
+  const timeLeft = phase === 'playing' ? Math.max(0, room.endsAt - Date.now()) : 0
+  io.to(code).emit('lobby:update', { code, hostId, gameType, phase, timeLeft, players, colors: COLORS, minPlayers: MIN_PLAYERS, ready })
+}
+
+function findRoom(socket: GameSocket) {
+  for (const [code, room] of lobbies) {
+    const player = room.players.get(socket.id)
+    if (player) return { code, room, player }
   }
 }
 
-io.on('connection', (socket) => {
-  socket.on('lobby:join', (name, code, reply) => {
-    // Types are not checked at runtime, so validate what clients send
-    if (typeof reply !== 'function') return
-    if (typeof name !== 'string' || typeof code !== 'string') {
-      return reply({ ok: false, error: 'Invalid request' })
+// Puts a color in a random empty slot on anyone's screen
+function place(room: Room, color: ColorId, avoid?: { player: Player; slot: SlotIndex }) {
+  const empty: { player: Player; slot: SlotIndex }[] = []
+  for (const player of active(room)) {
+    for (const slot of [0, 1] as const) {
+      const isAvoided = avoid?.player === player && avoid.slot === slot
+      if (player.slots[slot] === null && !isAvoided) empty.push({ player, slot })
     }
-    name = name.trim().slice(0, 20)
-    code = code.trim().toUpperCase().slice(0, 8)
-    if (!name || !code) return reply({ ok: false, error: 'Name and code are required' })
+  }
+  const target = empty[Math.floor(Math.random() * empty.length)]
+  if (!target) return
+  target.player.slots[target.slot] = color
+  room.placedAt.set(color, Date.now())
+}
+
+// Updates the stats after a point and returns the most notable thing about it, if any
+function highlight(room: Room, scorer: Player): Highlight | undefined {
+  const playerId = scorer.id
+  room.streak = { id: playerId, count: room.streak.id === playerId ? room.streak.count + 1 : 1 }
+
+  const players = active(room)
+  const top = Math.max(...players.map((p) => p.score))
+  for (const p of players) room.behind.set(p.id, Math.max(room.behind.get(p.id) ?? 0, top - p.score))
+  const bestOther = Math.max(...players.filter((p) => p !== scorer).map((p) => p.score))
+  // One point past a tie means this tap is what took the sole lead
+  const tookLead = scorer.score === bestOther + 1
+  // Retaking the lead after a tie is not news
+  const newLeader = tookLead && room.leader !== playerId
+  if (tookLead) room.leader = playerId
+
+  if (tookLead && (room.behind.get(playerId) ?? 0) >= COMEBACK_POINTS) {
+    room.behind.set(playerId, 0)
+    return { kind: 'comeback', playerId }
+  }
+  const { count } = room.streak
+  if (count % STREAK_STEP === 0) return { kind: 'streak', playerId, count }
+  if (newLeader) return { kind: 'lead', playerId }
+}
+
+function finish(room: Room) {
+  clearTimeout(room.timer)
+  room.phase = 'finished'
+  for (const player of room.players.values()) player.slots = [null, null]
+}
+
+// Keeps exactly one of each player's color on the board after someone leaves
+function removeFromGame(room: Room, leaver: Player) {
+  if (!leaver.playing) return
+  if (active(room).length < MIN_PLAYERS) return finish(room)
+  for (const player of room.players.values()) {
+    for (const slot of [0, 1] as const) {
+      if (player.slots[slot] === leaver.color) player.slots[slot] = null
+    }
+  }
+  for (const color of leaver.slots) {
+    if (color && color !== leaver.color) place(room, color)
+  }
+}
+
+function leave(socket: GameSocket) {
+  const found = findRoom(socket)
+  if (!found) return
+  const { code, room, player } = found
+  room.players.delete(socket.id)
+  socket.leave(code)
+  const next = room.players.keys().next().value
+  if (next === undefined) {
+    clearTimeout(room.timer)
+    lobbies.delete(code)
+    return
+  }
+  // The longest-waiting player takes over as host
+  if (room.hostId === socket.id) room.hostId = next
+  if (room.phase === 'playing') removeFromGame(room, player)
+  broadcast(code)
+}
+
+function enter(socket: GameSocket, code: string, room: Room, name: string) {
+  room.players.set(socket.id, { id: socket.id, name, color: null, score: 0, playing: true, fastest: null, slots: [null, null] })
+  socket.join(code)
+}
+
+// Types are not checked at runtime, so validate what clients send
+function clean(value: unknown, maxLength: number) {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : ''
+}
+
+function newCode() {
+  // No I, O, 0 or 1, which are easy to mix up when read aloud
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let code: string
+  do {
+    code = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
+  } while (lobbies.has(code))
+  return code
+}
+
+io.on('connection', (socket) => {
+  socket.on('lobby:create', (rawName, gameType, reply) => {
+    if (typeof reply !== 'function') return
+    const name = clean(rawName, 20)
+    if (!name) return reply({ ok: false, error: 'Name is required' })
+    if (!GAME_TYPES.includes(gameType)) return reply({ ok: false, error: 'Unknown game type' })
 
     leave(socket)
-    const players = lobbies.get(code) ?? new Map<string, Player>()
-    lobbies.set(code, players)
-    players.set(socket.id, { id: socket.id, name })
-    socket.join(code)
+    const code = newCode()
+    const room: Room = { hostId: socket.id, gameType, phase: 'lobby', endsAt: 0, placedAt: new Map(), streak: { id: '', count: 0 }, leader: '', behind: new Map(), players: new Map() }
+    lobbies.set(code, room)
+    enter(socket, code, room, name)
+    reply({ ok: true, code })
+    broadcast(code)
+  })
+
+  socket.on('lobby:join', (rawName, rawCode, reply) => {
+    if (typeof reply !== 'function') return
+    const name = clean(rawName, 20)
+    const code = clean(rawCode, 8).toUpperCase()
+    if (!name || !code) return reply({ ok: false, error: 'Name and code are required' })
+
+    const room = lobbies.get(code)
+    if (!room) return reply({ ok: false, error: 'No game with that code' })
+    if (!room.players.has(socket.id)) {
+      if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+      if (active(room).length >= COLORS.length) return reply({ ok: false, error: 'Lobby is full' })
+      leave(socket)
+      enter(socket, code, room, name)
+    }
     reply({ ok: true })
     broadcast(code)
+  })
+
+  socket.on('lobby:color', (color, reply) => {
+    if (typeof reply !== 'function') return
+    if (!COLORS.some((c) => c.id === color)) return reply({ ok: false, error: 'Unknown color' })
+    const found = findRoom(socket)
+    if (!found) return reply({ ok: false, error: 'You are not in a lobby' })
+    const { code, room, player } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    if (!player.playing) return reply({ ok: false, error: 'You are only managing this game' })
+    if ([...room.players.values()].some((p) => p !== player && p.color === color)) {
+      return reply({ ok: false, error: 'Color is already taken' })
+    }
+    player.color = color
+    reply({ ok: true })
+    broadcast(code)
+  })
+
+  socket.on('game:start', (duration, reply) => {
+    if (typeof reply !== 'function') return
+    const found = findRoom(socket)
+    if (found?.room.hostId !== socket.id) return reply({ ok: false, error: 'Only the host can start' })
+    if (found.room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    if (!DURATIONS.includes(duration)) return reply({ ok: false, error: 'Unknown game length' })
+    const players = active(found.room)
+    if (players.length < MIN_PLAYERS || players.some((p) => p.color === null)) {
+      return reply({ ok: false, error: 'Not everyone is ready' })
+    }
+    const { room, code } = found
+    room.phase = 'playing'
+    room.endsAt = Date.now() + duration * 1000
+    room.timer = setTimeout(() => {
+      finish(room)
+      broadcast(code)
+    }, duration * 1000)
+    for (const player of players) {
+      player.score = 0
+      player.fastest = null
+      player.slots = [null, null]
+    }
+    room.streak = { id: '', count: 0 }
+    room.behind.clear()
+    room.leader = ''
+    for (const player of players) place(room, player.color!)
+    reply({ ok: true })
+    broadcast(code)
+  })
+
+  socket.on('game:press', (slot, color) => {
+    if (slot !== 0 && slot !== 1) return
+    const found = findRoom(socket)
+    if (!found || found.room.phase !== 'playing') return
+    const { code, room, player } = found
+    // Ignore taps on a slot whose color has changed since the player saw it
+    if (!color || player.slots[slot] !== color) return
+    const owner = [...room.players.values()].find((p) => p.color === color)
+    if (!owner) return
+    owner.score++
+    const ms = Date.now() - (room.placedAt.get(color) ?? Date.now())
+    owner.fastest = Math.min(owner.fastest ?? ms, ms)
+    const moment = highlight(room, owner)
+    if (moment && !room.players.get(room.hostId)?.playing) io.to(room.hostId).emit('game:highlight', moment)
+    player.slots[slot] = null
+    place(room, color, { player, slot })
+    broadcast(code)
+  })
+
+  socket.on('game:end', (reply) => {
+    if (typeof reply !== 'function') return
+    const found = findRoom(socket)
+    if (found?.room.hostId !== socket.id) return reply({ ok: false, error: 'Only the host can end the game' })
+    finish(found.room)
+    found.room.phase = 'lobby'
+    reply({ ok: true })
+    broadcast(found.code)
+  })
+
+  socket.on('lobby:playing', (playing, reply) => {
+    if (typeof reply !== 'function') return
+    if (typeof playing !== 'boolean') return reply({ ok: false, error: 'Invalid request' })
+    const found = findRoom(socket)
+    if (found?.room.hostId !== socket.id) return reply({ ok: false, error: 'Only the host can change this' })
+    const { code, room, player } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    if (playing && !player.playing && active(room).length >= COLORS.length) {
+      return reply({ ok: false, error: 'All player spots are taken' })
+    }
+    player.playing = playing
+    if (!playing) player.color = null // frees it for someone else
+    reply({ ok: true })
+    broadcast(code)
+  })
+
+  socket.on('lobby:game', (gameType, reply) => {
+    if (typeof reply !== 'function') return
+    const found = findRoom(socket)
+    if (found?.room.hostId !== socket.id) return reply({ ok: false, error: 'Only the host can change the game' })
+    if (found.room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    if (!GAME_TYPES.includes(gameType)) return reply({ ok: false, error: 'Unknown game type' })
+    found.room.gameType = gameType
+    reply({ ok: true })
+    broadcast(found.code)
+  })
+
+  socket.on('lobby:kick', (playerId, reply) => {
+    if (typeof reply !== 'function') return
+    const found = findRoom(socket)
+    if (found?.room.hostId !== socket.id) return reply({ ok: false, error: 'Only the host can remove players' })
+    const target = io.sockets.sockets.get(playerId)
+    if (playerId === socket.id || !found.room.players.has(playerId) || !target) {
+      return reply({ ok: false, error: 'Player not found' })
+    }
+    leave(target)
+    target.emit('lobby:kicked')
+    reply({ ok: true })
   })
 
   socket.on('lobby:leave', () => leave(socket))
