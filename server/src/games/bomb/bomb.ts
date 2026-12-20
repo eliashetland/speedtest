@@ -1,10 +1,9 @@
 // Bomb: pass it on before the hidden fuse runs out. Whoever holds it then is out.
-import type { Bomb, BombMode, Player, SlotIndex } from '../../../../shared/events.ts'
+import type { Bomb, Player, SlotIndex } from '../../../../shared/events.ts'
 import { active, broadcast, type Room } from '../../rooms.ts'
 import { finish } from '../board.ts'
 import type { Game } from '../types.ts'
 
-const MODES: BombMode[] = ['order', 'targeted']
 const OUT_MS = 2500 // showing who blew up
 const READY_MS = 1500 // before the bomb appears, plus a random wait
 const FUSE_MS = { min: 10_000, max: 30_000 }
@@ -80,13 +79,11 @@ export function passBomb(room: Room, player: Player, pass: number, targetId: unk
 }
 
 export const bomb: Game = {
-  check({ bombMode }) {
-    return MODES.includes(bombMode) ? null : 'Unknown bomb mode'
-  },
+  check: () => null,
 
-  start(room, { bombMode }) {
+  start(room) {
     const aliveIds = active(room).map((p) => p.id)
-    const current: Bomb = { mode: bombMode, round: 0, aliveIds, stage: 'ready', outId: null, holderId: null, slot: 0, passes: 0 }
+    const current: Bomb = { mode: room.bombMode, round: 0, aliveIds, stage: 'ready', outId: null, holderId: null, slot: 0, passes: 0 }
     room.bomb = { current, order: [] }
     startRound(room)
   },

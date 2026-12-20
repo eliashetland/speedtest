@@ -78,8 +78,6 @@ export interface StartOptions {
   duration: Duration
   /** Duel: how many duels each player gets */
   duels: number
-  /** Bomb: how it is passed on */
-  bombMode: BombMode
   /** Chaos in teams: colors per team, or null for the suggested number */
   perTeam: number | null
   /** Solo: add a mine that costs points */
@@ -108,7 +106,20 @@ export interface Clickables {
   lineup: string
 }
 
+/** A room shown to people who haven't joined one */
+export interface OpenRoom {
+  code: string
+  /** The host's name */
+  host: string
+  gameType: GameType
+  players: number
+}
+
 export interface Lobby {
+  /** Bomb: the host's choice of how it is passed on */
+  bombMode: BombMode
+  /** Whether the room is in the list of open rooms */
+  listed: boolean
   /** The current turn, when playing Solo */
   solo: Solo | null
   /** Set when teams are on and at least two have formed */
@@ -154,14 +165,24 @@ export interface Tap {
 }
 
 export interface ClientToServerEvents {
-  'lobby:create': (name: string, gameType: GameType, reply: (result: CreateResult) => void) => void
-  'lobby:join': (name: string, code: string, reply: (result: Result) => void) => void
+  /** `color` is the player's favorite, which they get if it is free */
+  'lobby:create': (name: string, color: ColorId | null, reply: (result: CreateResult) => void) => void
+  'lobby:join': (name: string, code: string, color: ColorId | null, reply: (result: Result) => void) => void
   'lobby:color': (color: ColorId, reply: (result: Result) => void) => void
   'lobby:leave': () => void
   /** Host only. Whether the host takes part or only manages */
   'lobby:playing': (playing: boolean, reply: (result: Result) => void) => void
   /** Host only. Turns teams on or off */
   'lobby:teams': (teams: boolean, reply: (result: Result) => void) => void
+  /** Host only. Shows or hides the room in the list of open rooms */
+  'lobby:listed': (listed: boolean, reply: (result: Result) => void) => void
+  /** Start or stop receiving the list of open rooms */
+  'rooms:watch': () => void
+  'rooms:unwatch': () => void
+  /** Host only. Bomb: how it is passed on */
+  'lobby:bombMode': (mode: BombMode, reply: (result: Result) => void) => void
+  /** Changes your own name */
+  'lobby:name': (name: string, reply: (result: Result) => void) => void
   /** Host only */
   'lobby:game': (gameType: GameType, reply: (result: Result) => void) => void
   /** Host only */
@@ -179,7 +200,10 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+  /** The colors to choose from, sent on connecting */
+  colors: (colors: Color[]) => void
   'lobby:update': (lobby: Lobby) => void
+  'rooms:open': (rooms: OpenRoom[]) => void
   'game:tap': (tap: Tap) => void
   'game:highlight': (highlight: Highlight) => void
   /** Sent to a player the host removed */

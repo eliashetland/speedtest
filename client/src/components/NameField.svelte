@@ -1,8 +1,8 @@
 <script lang="ts">
   import { session } from '../lib/session.svelte'
 
-  /** Puts the cursor in the field as soon as it shows */
-  let { focus = false }: { focus?: boolean } = $props()
+  /** Called by the keyboard's Enter key, instead of submitting the form */
+  let { onenter }: { onenter?: () => void } = $props()
 </script>
 
 <label class="field">
@@ -12,8 +12,11 @@
     maxlength="20"
     autocomplete="nickname"
     required
-    {@attach (input) => {
-      if (focus) input.focus()
+    {@attach (input) => input.focus()}
+    onkeydown={(e) => {
+      if (e.key !== 'Enter' || !onenter) return
+      e.preventDefault()
+      onenter()
     }}
   />
 </label>

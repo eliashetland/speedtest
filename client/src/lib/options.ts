@@ -1,12 +1,12 @@
 // Choices shown in menus
-import type { BombMode, Duration, GameType, ReflexRounds } from '../../../shared/events.ts'
-
-// A Record, so the type-check fails if a game type has no label
-export const gameTypes: Record<GameType, string> = { chaos: 'Chaos', duel: 'Duel', 'last-standing': 'Last Man Standing', bomb: 'Bomb', reflex: 'Reflex', solo: 'Solo' }
+import type { BombMode, Duration, ReflexRounds } from '../../../shared/events.ts'
 
 export const reflexRounds: ReflexRounds[] = [3, 5, 10]
 
-export const bombModes: Record<BombMode, string> = { order: 'Random order', targeted: 'Targeted' }
+export const bombModes: Record<BombMode, { name: string; summary: string }> = {
+  order: { name: 'Random order', summary: 'Tap the bomb, and it goes to the next player in a shuffled order.' },
+  targeted: { name: 'Targeted', summary: 'You choose who gets it, by tapping their color.' },
+}
 
 export const durations: Duration[] = [15, 30, 60]
 

@@ -1,5 +1,5 @@
 // The rooms that currently exist, and helpers for reading and updating them
-import type { ColorId, GameType, Phase, Player, Reflex, Survival } from '../../shared/events.ts'
+import type { BombMode, ColorId, GameType, Phase, Player, Reflex, Survival } from '../../shared/events.ts'
 import { COLORS, MIN_PLAYERS } from './config.ts'
 import type { ChaosState } from './games/chaos/highlights.ts'
 import type { BombState } from './games/bomb/bomb.ts'
@@ -7,6 +7,7 @@ import { clickables } from './games/chaos/teams.ts'
 import type { DuelState } from './games/duel/duel.ts'
 import type { SoloState } from './games/solo/solo.ts'
 import { io, type GameSocket } from './io.ts'
+import { announceOpenRooms } from './open-rooms.ts'
 
 export interface Room {
   code: string
@@ -18,6 +19,9 @@ export interface Room {
   /** Chaos: how many of each color are on the board in this game */
   perColor: number
   phase: Phase
+  bombMode: BombMode
+  /** The host's choice to show the room to people without the code */
+  listed: boolean
   /** The one pending timer: end of a Chaos game, or the next step of a duel */
   timer?: NodeJS.Timeout
   endsAt: number
@@ -83,7 +87,10 @@ export function broadcast(room: Room) {
     players,
     colors: COLORS,
     minPlayers: MIN_PLAYERS[gameType],
+    listed: room.listed,
+    bombMode: room.bombMode,
     ready: isReady(room),
     clickables: teamsOn(room) ? clickables(room) : null,
   })
+  announceOpenRooms()
 }

@@ -1,9 +1,10 @@
 // The app's state, and everything it can ask the server to do
 import { flushSync } from 'svelte'
-import type { BombMode, ColorId, Duration, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
+import type { BombMode, Color, ColorId, Duration, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
 import { MAX_DUELS } from './options'
 import { roomFromLink } from './room-link'
+import { loadColor, loadName, saveColor, saveName } from './preferences'
 import { socket } from './socket'
 
 // Set when the page was opened from a room's QR code
@@ -13,12 +14,15 @@ if (linked) history.replaceState(null, '', location.pathname)
 
 class Session {
   // Before being in a room
-  mode = $state<'menu' | 'create' | 'join'>(linked ? 'join' : 'menu')
-  name = $state('')
+  mode = $state<'menu' | 'join'>('menu')
+  name = $state(loadName())
+  /** The color asked for on entering a room */
+  favorite = $state(loadColor())
+  /** Every color there is, from the server */
+  colors = $state<Color[]>([])
   code = $state(linked)
-  /** Joining has two steps: first the room code, then your name */
-  hasCode = $state(linked !== '')
-  gameType = $state<GameType>('chaos')
+  /** Waiting for the server to answer a join, so a QR code in view isn't sent over and over */
+  joining = false
 
   // In a room
   lobby = $state<Lobby | null>(null)
@@ -40,7 +44,6 @@ class Session {
     return Math.min(this.teamChoice.value, clickables.max)
   })
   needsTeamChoice = $derived(Boolean(this.lobby?.clickables?.mustChoose) && this.perTeam === null)
-  bombMode = $state<BombMode>('order')
   /** Unset means everyone meets every opponent twice */
   chosenDuels = $state<number | null>(null)
 
@@ -61,48 +64,33 @@ class Session {
 
   show(mode: typeof this.mode) {
     this.mode = mode
-    if (mode === 'menu') {
-      this.code = ''
-      this.hasCode = false
-    }
+    if (mode === 'menu') this.code = ''
     this.error = ''
-  }
-
-  enterCode(code = this.code) {
-    this.code = code
-    this.hasCode = true
-    this.error = ''
-  }
-
-  back() {
-    if (this.mode === 'join' && this.hasCode) {
-      this.hasCode = false
-      this.error = ''
-    } else {
-      this.show('menu')
-    }
   }
 
   create() {
+    saveName(this.name)
     this.error = ''
-    socket.emit('lobby:create', this.name, this.gameType, (result) => {
+    socket.emit('lobby:create', this.name, this.favorite, (result) => {
       if (result.ok) this.code = result.code
       else this.error = result.error
     })
   }
 
   join(previousColor?: ColorId | null) {
+    if (this.joining) return
+    this.joining = true
+    saveName(this.name)
     this.error = ''
-    socket.emit('lobby:join', this.name, this.code, (result) => {
+    socket.emit('lobby:join', this.name, this.code, previousColor ?? this.favorite, (result) => {
+      this.joining = false
       if (!result.ok) {
-        // A first attempt goes back to the code step, a failed rejoin to the start screen
+        // A first attempt goes to the code screen, a failed rejoin to the start screen
         const rejoining = this.lobby !== null
         this.lobby = null
         if (rejoining) this.show('menu')
-        else this.hasCode = false
+        else this.mode = 'join'
         this.error = result.error
-      } else if (previousColor) {
-        this.pickColor(previousColor)
       }
     })
   }
@@ -116,6 +104,21 @@ class Session {
   // Shows the server's reason when it says no
   private reply = (result: Result) => {
     if (!result.ok) this.error = result.error
+  }
+
+  rename(name: string) {
+    this.error = ''
+    socket.emit('lobby:name', name, (result) => {
+      if (!result.ok) return this.reply(result)
+      // Kept for next time, and for rejoining after a lost connection
+      this.name = name
+      saveName(name)
+    })
+  }
+
+  setFavorite(color: ColorId | null) {
+    this.favorite = color
+    saveColor(color)
   }
 
   pickColor(color: ColorId) {
@@ -133,6 +136,16 @@ class Session {
     socket.emit('lobby:teams', teams, this.reply)
   }
 
+  setListed(listed: boolean) {
+    this.error = ''
+    socket.emit('lobby:listed', listed, this.reply)
+  }
+
+  setBombMode(mode: BombMode) {
+    this.error = ''
+    socket.emit('lobby:bombMode', mode, this.reply)
+  }
+
   changeGame(gameType: GameType) {
     this.error = ''
     socket.emit('lobby:game', gameType, this.reply)
@@ -146,7 +159,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, bombMode: this.bombMode, rounds: this.rounds, perTeam: this.perTeam, mines: this.mines }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, perTeam: this.perTeam, mines: this.mines }, this.reply)
   }
 
   end() {
@@ -158,6 +171,8 @@ class Session {
   listen() {
     const onConnect = () => {
       this.connected = true
+      // An answer that was on its way when the connection dropped never arrives
+      this.joining = false
       // The server forgets us on disconnect, so rejoin after a reconnect
       if (this.lobby) {
         this.code = this.lobby.code
@@ -169,6 +184,7 @@ class Session {
       this.lobby = next
       this.timeLeft = next.timeLeft
     }
+    const onColors = (colors: Color[]) => (this.colors = colors)
     const onKicked = () => {
       this.lobby = null
       this.show('menu')
@@ -195,6 +211,7 @@ class Session {
     socket.on('connect', onConnect)
     socket.on('disconnect', onDisconnect)
     socket.on('lobby:update', onUpdate)
+    socket.on('colors', onColors)
     socket.on('lobby:kicked', onKicked)
     socket.on('game:tap', onTap)
 
@@ -202,6 +219,7 @@ class Session {
       socket.off('connect', onConnect)
       socket.off('disconnect', onDisconnect)
       socket.off('lobby:update', onUpdate)
+      socket.off('colors', onColors)
       socket.off('lobby:kicked', onKicked)
       socket.off('game:tap', onTap)
     }

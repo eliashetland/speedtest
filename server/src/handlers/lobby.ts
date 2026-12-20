@@ -1,25 +1,38 @@
 // Everything that happens before a game starts
-import { COLORS, GAME_TYPES } from '../config.ts'
+import { BOMB_MODES, COLORS, GAME_TYPES } from '../config.ts'
 import { io, type GameSocket } from '../io.ts'
 import { createRoom, enter, leave } from '../membership.ts'
-import { active, broadcast, dropSharedColors, findRoom, rooms, teamsOn } from '../rooms.ts'
+import { openRooms, WATCHERS } from '../open-rooms.ts'
+import type { ColorId, Player } from '../../../shared/events.ts'
+import { active, broadcast, dropSharedColors, findRoom, rooms, teamsOn, type Room } from '../rooms.ts'
 import { asHost, clean } from './validate.ts'
 
+// The color a player had when they stopped playing
+const setAside = new WeakMap<Player, ColorId>()
+
+// Gives a player the color they asked for, if it is one and nobody else has it
+function claim(room: Room, player: Player, color: unknown) {
+  const known = COLORS.find((c) => c.id === color)
+  const taken = !teamsOn(room) && [...room.players.values()].some((p) => p !== player && p.color === known?.id)
+  if (known && !taken) player.color = known.id
+}
+
 export function lobbyHandlers(socket: GameSocket) {
-  socket.on('lobby:create', (rawName, gameType, reply) => {
+  socket.emit('colors', COLORS)
+
+  socket.on('lobby:create', (rawName, color, reply) => {
     if (typeof reply !== 'function') return
     const name = clean(rawName, 20)
     if (!name) return reply({ ok: false, error: 'Name is required' })
-    if (!GAME_TYPES.includes(gameType)) return reply({ ok: false, error: 'Unknown game type' })
 
     leave(socket)
-    const room = createRoom(socket.id, gameType)
-    enter(socket, room, name)
+    const room = createRoom(socket.id)
+    claim(room, enter(socket, room, name), color)
     reply({ ok: true, code: room.code })
     broadcast(room)
   })
 
-  socket.on('lobby:join', (rawName, rawCode, reply) => {
+  socket.on('lobby:join', (rawName, rawCode, color, reply) => {
     if (typeof reply !== 'function') return
     const name = clean(rawName, 20)
     const code = clean(rawCode, 8).toUpperCase()
@@ -31,7 +44,7 @@ export function lobbyHandlers(socket: GameSocket) {
       if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
       if (active(room).length >= COLORS.length) return reply({ ok: false, error: 'Lobby is full' })
       leave(socket)
-      enter(socket, room, name)
+      claim(room, enter(socket, room, name), color)
     }
     reply({ ok: true })
     broadcast(room)
@@ -65,7 +78,12 @@ export function lobbyHandlers(socket: GameSocket) {
       return reply({ ok: false, error: 'All player spots are taken' })
     }
     player.playing = playing
-    if (!playing) player.color = null // frees it for someone else
+    if (!playing) {
+      if (player.color) setAside.set(player, player.color)
+      player.color = null // frees it for someone else
+    } else {
+      claim(room, player, setAside.get(player)) // back again, unless it was taken meanwhile
+    }
     reply({ ok: true })
     broadcast(room)
   })
@@ -79,6 +97,52 @@ export function lobbyHandlers(socket: GameSocket) {
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
     room.teams = teams
     dropSharedColors(room)
+    reply({ ok: true })
+    broadcast(room)
+  })
+
+  socket.on('lobby:listed', (listed, reply) => {
+    if (typeof reply !== 'function') return
+    if (typeof listed !== 'boolean') return reply({ ok: false, error: 'Invalid request' })
+    const found = asHost(socket, reply, 'Only the host can change this')
+    if (!found) return
+    const { room } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    room.listed = listed
+    reply({ ok: true })
+    broadcast(room)
+  })
+
+  socket.on('rooms:watch', () => {
+    socket.join(WATCHERS)
+    socket.emit('rooms:open', openRooms())
+  })
+
+  socket.on('rooms:unwatch', () => {
+    socket.leave(WATCHERS)
+  })
+
+  socket.on('lobby:bombMode', (mode, reply) => {
+    if (typeof reply !== 'function') return
+    if (!BOMB_MODES.includes(mode)) return reply({ ok: false, error: 'Unknown bomb mode' })
+    const found = asHost(socket, reply, 'Only the host can change this')
+    if (!found) return
+    const { room } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    room.bombMode = mode
+    reply({ ok: true })
+    broadcast(room)
+  })
+
+  socket.on('lobby:name', (rawName, reply) => {
+    if (typeof reply !== 'function') return
+    const name = clean(rawName, 20)
+    if (!name) return reply({ ok: false, error: 'Name is required' })
+    const found = findRoom(socket)
+    if (!found) return reply({ ok: false, error: 'You are not in a lobby' })
+    const { room, player } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    player.name = name
     reply({ ok: true })
     broadcast(room)
   })

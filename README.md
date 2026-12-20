@@ -16,6 +16,7 @@ server/src/
   games/solo/       Solo rules: turns and mines
   games/board.ts    the colored slots on the screens
   rooms.ts          what a room holds
+  open-rooms.ts     the list of rooms shown on the join screen
   membership.ts     creating, entering and leaving rooms
   config.ts         colors and player limits
 
@@ -41,7 +42,7 @@ A tap travels: `games/common/taps.svelte.ts` → `handlers/match.ts` → the gam
 
 1. Add its name to `GameType` in `shared/events.ts`.
 2. Server: create `games/<name>/` with an object matching `games/types.ts`, and list it in `games/index.ts` and `GAME_TYPES` in `config.ts`.
-3. Client: create its screen in `games/<name>/`, then add it to `games/GameScreen.svelte`, `components/StartGame.svelte` and `lib/options.ts`.
+3. Client: create its screen in `games/<name>/`, then add it to `games/GameScreen.svelte`, `components/GameSettings.svelte` and `lib/game-info.ts` (name, icon and rules).
 
 A game with its own settings or state also needs them in `StartOptions` and `Room`.
 

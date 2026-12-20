@@ -1,5 +1,5 @@
 // Settings you may want to tweak
-import type { Color, Duration, GameType } from '../../shared/events.ts'
+import type { BombMode, Color, Duration, GameType } from '../../shared/events.ts'
 
 export const MIN_PLAYERS: Record<GameType, number> = {
   chaos: 2,
@@ -14,6 +14,7 @@ export const DURATIONS: Duration[] = [15, 30, 60] // seconds, for Chaos and Solo
 /** In Solo, the chance that the one mine is out each time the icon moves */
 export const MINE_CHANCE = 0.7
 
+export const BOMB_MODES: BombMode[] = ['order', 'targeted']
 export const GAME_TYPES: GameType[] = ['chaos', 'duel', 'last-standing', 'bomb', 'reflex', 'solo']
 
 // One color per player, so this list also sets the maximum lobby size

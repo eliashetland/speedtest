@@ -23,6 +23,9 @@
 </script>
 
 <main class="screen">
+  <div class="corner">
+    <LeaveButton />
+  </div>
   <h2>{lobby.gameType === 'chaos' ? "Time's up!" : 'Game over'}</h2>
   {#if lobby.teams}
     {#if teams[0]}<h2>{tie ? "It's a tie!" : `${teams[0].color.name} team wins!`}</h2>{/if}
@@ -61,11 +64,21 @@
     {:else}
       <p class="muted">Waiting for the host…</p>
     {/if}
-    <LeaveButton />
   </div>
 </main>
 
 <style>
+  .corner {
+    position: absolute;
+    top: max(1rem, env(safe-area-inset-top));
+    left: 0.75rem;
+  }
+
+  /* Room for the button above the headings */
+  main {
+    padding-top: max(4.5rem, calc(env(safe-area-inset-top) + 3.5rem));
+  }
+
   .card.mine {
     font-weight: 800;
   }

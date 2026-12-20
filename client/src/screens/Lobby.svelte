@@ -1,40 +1,71 @@
 <!-- The waiting room before a game -->
 <script lang="ts">
-  import type { Lobby } from '../../../shared/events.ts'
+  import type { ColorId, Lobby } from '../../../shared/events.ts'
   import ColorPicker from '../components/ColorPicker.svelte'
   import ErrorMessage from '../components/ErrorMessage.svelte'
-  import HostSettings from '../components/HostSettings.svelte'
+  import GamePicker from '../components/GamePicker.svelte'
+  import GameSettings from '../components/GameSettings.svelte'
   import LeaveButton from '../components/LeaveButton.svelte'
+  import { slide } from 'svelte/transition'
   import PlayerList from '../components/PlayerList.svelte'
-  import RoomQr from '../components/RoomQr.svelte'
+  import PrivacyToggle from '../components/PrivacyToggle.svelte'
+  import RoomInvite from '../components/RoomInvite.svelte'
   import StartGame from '../components/StartGame.svelte'
-  import { gameTypes } from '../lib/options'
+  import { slideMs } from '../lib/motion'
   import { session } from '../lib/session.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
+
+  // Opened from my icon in the player list. Without a color it is always open
+  let picking = $state(false)
+  let showColors = $derived(session.me?.playing && (picking || !session.me.color))
+
+  const owners = (id: ColorId) => lobby.players.filter((p) => p.color === id)
+  // In teams a color can be shared, so none is ever taken
+  const taken = (id: ColorId) => !lobby.teams && owners(id).some((p) => !session.isMe(p.id))
+  const members = (id: ColorId) => (lobby.teams ? owners(id).length : 0)
+
+  function pick(id: ColorId) {
+    session.pickColor(id)
+    picking = false
+  }
 </script>
 
 <main class="screen">
-  <header>
-    <h2>{gameTypes[lobby.gameType]}</h2>
-  </header>
+  <RoomInvite code={lobby.code}>
+    {#snippet left()}
+      <LeaveButton />
+    {/snippet}
+    {#snippet right()}
+      {#if session.isHost}
+        <PrivacyToggle {lobby} />
+      {/if}
+    {/snippet}
+  </RoomInvite>
 
-  <RoomQr code={lobby.code} />
+  <section class="panel">
+    <div>
+      <PlayerList {lobby} bind:picking />
+      {#if showColors}
+        <div class="picker" transition:slide={{ duration: slideMs() }}>
+          <ColorPicker
+            title={lobby.teams ? 'Pick your team: same color, same team' : 'Pick your color'}
+            colors={lobby.colors}
+            selected={session.me?.color}
+            {taken}
+            count={members}
+            onpick={pick}
+          />
+        </div>
+      {/if}
+    </div>
+  </section>
 
-  <div>
-    <p class="muted">Room code</p>
-    <h2 class="code">{lobby.code}</h2>
-  </div>
-
-  <PlayerList {lobby} />
-
-  {#if session.isHost}
-    <HostSettings {lobby} />
-  {/if}
-
-  {#if session.me?.playing}
-    <ColorPicker {lobby} />
-  {/if}
+  <section class="panel">
+    <h3>Game</h3>
+    <GamePicker {lobby} />
+    <GameSettings {lobby} />
+  </section>
 
   <div class="actions">
     <ErrorMessage />
@@ -52,12 +83,29 @@
     {#if session.isHost}
       <StartGame {lobby} />
     {/if}
-    <LeaveButton />
   </div>
 </main>
 
 <style>
-  h2.code {
-    font-size: 2.5rem;
+  .actions {
+    padding-top: 1.75rem;
+  }
+
+  /* Groups are set apart by space: more between them than inside them */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.75rem;
+  }
+
+  /* As wide as the screen, so the row of colors isn't clipped while sliding */
+  .picker {
+    margin: 0 -1.25rem;
+    padding: 1rem 1.25rem 0;
+  }
+
+  .panel h3 {
+    margin-bottom: -0.75rem;
   }
 </style>

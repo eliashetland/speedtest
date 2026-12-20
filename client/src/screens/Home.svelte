@@ -1,33 +1,111 @@
+<!-- The first screen: create a room or join one. Asks for your name the first time -->
 <script lang="ts">
-  import { flushSync } from 'svelte'
+  import ColorPicker from '../components/ColorPicker.svelte'
+  import Check from '@lucide/svelte/icons/check'
   import LogIn from '@lucide/svelte/icons/log-in'
+  import Pencil from '@lucide/svelte/icons/pencil'
   import Plus from '@lucide/svelte/icons/plus'
   import Zap from '@lucide/svelte/icons/zap'
   import ErrorMessage from '../components/ErrorMessage.svelte'
+  import NameField from '../components/NameField.svelte'
+  import { flushSync } from 'svelte'
   import { goFullscreen } from '../lib/fullscreen'
+  import { saveName } from '../lib/preferences'
   import { session } from '../lib/session.svelte'
 
-  function open(mode: 'create' | 'join') {
-    goFullscreen()
-    session.show(mode)
-    // Shows the next screen while still inside the tap, which phones require to open the keyboard
+  // Set when the page was opened from a room's QR code, so there is no code to ask for
+  const linked = session.code
+  // Whether the name shows as a field, or as a greeting
+  let editing = $state(!session.name)
+  // There is a greeting to go back to
+  let renaming = $state(false)
+
+  function rename() {
+    editing = renaming = true
+    // Shows the field while still inside the tap, which phones require to open the keyboard
     flushSync()
+  }
+
+  function done() {
+    session.name = session.name.trim()
+    if (!session.name) return
+    saveName(session.name)
+    editing = renaming = false
+  }
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault()
+    goFullscreen()
+    if ((event.submitter as HTMLButtonElement).value === 'create') session.create()
+    else if (linked) session.join()
+    else session.show('join')
   }
 </script>
 
+{#snippet create(style: string)}
+  <button class={['btn', style]} value="create" disabled={!session.connected}>Create room <Plus size={22} /></button>
+{/snippet}
+
 <main class="screen home">
+  {#if renaming}
+    <button class="corner" aria-label="Save name" onclick={done}><Check /></button>
+  {:else if !editing}
+    <button class="corner" aria-label="Edit name" onclick={rename}><Pencil size={20} /></button>
+  {/if}
   <h1><Zap size={56} fill="currentColor" aria-hidden="true" />Speedtest</h1>
-  <div class="stack">
+  <form onsubmit={submit}>
+    {#if editing}
+      <NameField onenter={renaming ? done : undefined} />
+      {#if renaming && session.colors.length}
+        <!-- Tapping the chosen one again clears it -->
+        <ColorPicker
+          title="Favorite color"
+          colors={session.colors}
+          selected={session.favorite}
+          onpick={(id) => session.setFavorite(id === session.favorite ? null : id)}
+        />
+      {/if}
+    {:else}
+      <h2>Welcome back<br />{session.name}</h2>
+    {/if}
     <ErrorMessage />
-    <button class="btn primary" onclick={() => open('create')}>Create room <Plus size={22} /></button>
-    <button class="btn secondary" onclick={() => open('join')}>Join room <LogIn size={22} /></button>
-  </div>
+    <!-- The first button is the one the keyboard's Enter key presses -->
+    {#if linked}
+      <button class="btn primary" value="join" disabled={!session.connected}>Join room {linked} <LogIn size={22} /></button>
+      {@render create('secondary')}
+    {:else}
+      {@render create('primary')}
+      <button class="btn secondary" value="join">Join room <LogIn size={22} /></button>
+    {/if}
+  </form>
 </main>
 
 <style>
+  .corner {
+    position: absolute;
+    top: max(1rem, env(safe-area-inset-top));
+    right: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: transparent;
+  }
+
+  h2 {
+    overflow-wrap: anywhere;
+    margin-bottom: 1rem;
+  }
+
   .home {
     justify-content: center;
     gap: 3.5rem;
+  }
+
+  form {
+    flex: none;
+    gap: 0.75rem;
   }
 
   h1 {

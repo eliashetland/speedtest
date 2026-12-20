@@ -2,6 +2,7 @@
 <script lang="ts">
   import X from '@lucide/svelte/icons/x'
   import type { Snippet } from 'svelte'
+  import LeaveButton from '../../components/LeaveButton.svelte'
   import { session } from '../../lib/session.svelte'
 
   let { header, children }: { header: Snippet; children: Snippet } = $props()
@@ -9,6 +10,9 @@
 
 <div class="game">
   <header>
+    {#if session.isHost}
+      <LeaveButton />
+    {/if}
     {@render header()}
     {#if session.isHost}
       <button class="end" aria-label="End game" onclick={() => session.end()}><X size={20} /></button>

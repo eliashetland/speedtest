@@ -3,7 +3,7 @@
   import { session } from '../lib/session.svelte'
 </script>
 
-<button class="back" aria-label="Back" onclick={() => session.back()}><ArrowLeft /></button>
+<button class="back" aria-label="Back" onclick={() => session.show('menu')}><ArrowLeft /></button>
 
 <style>
   .back {

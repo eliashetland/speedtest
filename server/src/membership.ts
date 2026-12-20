@@ -1,11 +1,12 @@
 // Entering and leaving rooms
-import type { GameType } from '../../shared/events.ts'
+import type { Player } from '../../shared/events.ts'
 import { MIN_PLAYERS } from './config.ts'
 import { finish } from './games/board.ts'
 import { newChaosState } from './games/chaos/highlights.ts'
 import { newDuelState } from './games/duel/duel.ts'
 import { games } from './games/index.ts'
 import type { GameSocket } from './io.ts'
+import { announceOpenRooms } from './open-rooms.ts'
 import { active, broadcast, findRoom, rooms, type Room } from './rooms.ts'
 
 function newCode() {
@@ -18,15 +19,17 @@ function newCode() {
   return code
 }
 
-export function createRoom(hostId: string, gameType: GameType) {
+export function createRoom(hostId: string) {
   const room: Room = {
     code: newCode(),
     hostId,
     players: new Map(),
-    gameType,
+    gameType: 'chaos', // until the host picks another in the lobby
     teams: false,
     perColor: 1,
     phase: 'lobby',
+    listed: false,
+    bombMode: 'order',
     endsAt: 0,
     placedAt: new Map(),
     chaos: newChaosState(),
@@ -41,8 +44,10 @@ export function createRoom(hostId: string, gameType: GameType) {
 }
 
 export function enter(socket: GameSocket, room: Room, name: string) {
-  room.players.set(socket.id, { id: socket.id, name, color: null, score: 0, playing: true, fastest: null, slots: [null, null] })
+  const player: Player = { id: socket.id, name, color: null, score: 0, playing: true, fastest: null, slots: [null, null] }
+  room.players.set(socket.id, player)
   socket.join(room.code)
+  return player
 }
 
 export function leave(socket: GameSocket) {
@@ -56,6 +61,7 @@ export function leave(socket: GameSocket) {
   if (next === undefined) {
     clearTimeout(room.timer)
     rooms.delete(room.code)
+    announceOpenRooms()
     return
   }
   // The longest-waiting player takes over as host

@@ -23,6 +23,7 @@
     margin-block: 0.5rem;
     font-family: var(--display);
     font-size: 1.75rem;
+    text-align: center;
   }
 
   .stepper .btn {
