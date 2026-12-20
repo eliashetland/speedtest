@@ -5,6 +5,7 @@ import type { ChaosState } from './games/chaos/highlights.ts'
 import type { BombState } from './games/bomb/bomb.ts'
 import { clickables } from './games/chaos/teams.ts'
 import type { DuelState } from './games/duel/duel.ts'
+import type { SoloState } from './games/solo/solo.ts'
 import { io, type GameSocket } from './io.ts'
 
 export interface Room {
@@ -27,6 +28,7 @@ export interface Room {
   survival: Survival | null
   bomb: BombState | null
   reflex: Reflex | null
+  solo: SoloState | null
 }
 
 export const rooms = new Map<string, Room>()
@@ -58,7 +60,7 @@ export function dropSharedColors(room: Room) {
 // Enough players, all with a color. With teams there must also be someone to play against
 export function isReady(room: Room) {
   const players = active(room)
-  if (players.length < MIN_PLAYERS || players.some((p) => p.color === null)) return false
+  if (players.length < MIN_PLAYERS[room.gameType] || players.some((p) => p.color === null)) return false
   return !teamsOn(room) || new Set(players.map((p) => p.color)).size > 1
 }
 
@@ -76,10 +78,11 @@ export function broadcast(room: Room) {
     survival: room.survival,
     bomb: room.bomb?.current ?? null,
     reflex: room.reflex,
+    solo: room.solo?.current ?? null,
     timeLeft: phase === 'playing' ? Math.max(0, room.endsAt - Date.now()) : 0,
     players,
     colors: COLORS,
-    minPlayers: MIN_PLAYERS,
+    minPlayers: MIN_PLAYERS[gameType],
     ready: isReady(room),
     clickables: teamsOn(room) ? clickables(room) : null,
   })

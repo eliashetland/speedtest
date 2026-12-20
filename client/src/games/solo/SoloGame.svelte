@@ -1,0 +1,75 @@
+<script lang="ts">
+  import type { Lobby } from '../../../../shared/events.ts'
+  import ColorBadge from '../../components/ColorBadge.svelte'
+  import { session } from '../../lib/session.svelte'
+  import Board from '../common/Board.svelte'
+  import { Countdown } from '../common/countdown.svelte'
+  import GameLayout from '../common/GameLayout.svelte'
+  import ScoreChip from '../common/ScoreChip.svelte'
+  import Scoreboard from '../common/Scoreboard.svelte'
+  import { Taps } from '../common/taps.svelte'
+
+  let { lobby }: { lobby: Lobby } = $props()
+
+  const taps = new Taps(() => session.me?.slots ?? [null, null])
+  const countdown = new Countdown()
+
+  let player = $derived(lobby.players.find((p) => p.id === lobby.solo?.playerId))
+  let myTurn = $derived(session.isMe(lobby.solo?.playerId ?? ''))
+  let live = $derived(lobby.solo?.stage === 'live')
+</script>
+
+<GameLayout>
+  {#snippet header()}
+    {#if lobby.solo && player}
+      <strong class="time">{countdown.seconds}</strong>
+      <ScoreChip color={session.colorOf(player.color)} name={player.name} score={taps.soloScore(player)} />
+      <span class="muted">{lobby.solo.number}/{lobby.solo.total}</span>
+    {/if}
+  {/snippet}
+
+  <!-- Over the middle of the screen for players, above the scoreboard for a managing host -->
+  {#if player && (!live || !session.me?.playing)}
+    <div class={['announce', session.me?.playing && 'floating']}>
+      <div class="turn" role="status">
+        <ColorBadge color={session.colorOf(player.color)} />
+        <strong>{live ? `${player.name} is playing` : myTurn ? 'Your turn!' : `Next: ${player.name}`}</strong>
+        {#if !live}<strong class="count">{countdown.seconds}</strong>{/if}
+      </div>
+    </div>
+  {/if}
+
+  {#if session.me?.playing}
+    <Board {taps} colors={lobby.colors} />
+  {:else}
+    <Scoreboard />
+  {/if}
+</GameLayout>
+
+<style>
+  .floating {
+    position: absolute;
+    inset: 50% 1.5rem auto;
+    z-index: 1;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
+  .turn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem 1rem;
+    border-radius: 1.5rem;
+    background: var(--surface);
+    font-family: var(--display);
+    font-size: 1.25rem;
+    text-align: center;
+  }
+
+  .count {
+    font-size: 4rem;
+    line-height: 1;
+  }
+</style>

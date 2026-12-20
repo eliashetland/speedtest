@@ -2,7 +2,7 @@
 import type { BombMode, Duration, GameType, ReflexRounds } from '../../../shared/events.ts'
 
 // A Record, so the type-check fails if a game type has no label
-export const gameTypes: Record<GameType, string> = { chaos: 'Chaos', duel: 'Duel', 'last-standing': 'Last Man Standing', bomb: 'Bomb', reflex: 'Reflex' }
+export const gameTypes: Record<GameType, string> = { chaos: 'Chaos', duel: 'Duel', 'last-standing': 'Last Man Standing', bomb: 'Bomb', reflex: 'Reflex', solo: 'Solo' }
 
 export const reflexRounds: ReflexRounds[] = [3, 5, 10]
 

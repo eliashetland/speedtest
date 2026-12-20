@@ -1,31 +1,38 @@
 <!-- The two halves of the screen that you tap -->
 <script lang="ts">
-  import type { Color, ColorId } from '../../../../shared/events.ts'
+  import Bomb from '@lucide/svelte/icons/bomb'
+  import type { Color, Slot } from '../../../../shared/events.ts'
   import ColorIcon from '../../components/ColorIcon.svelte'
   import { ink } from '../../lib/ink'
   import type { Taps } from './taps.svelte'
 
   let { taps, colors }: { taps: Taps; colors: Color[] } = $props()
 
-  const find = (id: ColorId | null) => colors.find((c) => c.id === id)
+  const MINE_RED = '#ff453a'
+  const find = (id: Slot) => colors.find((c) => c.id === id)
 </script>
 
 {#each [0, 1] as const as slot (slot)}
   {const shown = $derived(find(taps.visible(slot)))}
+  {const mine = $derived(taps.visible(slot) === 'mine')}
   <button
-    class="slot"
-    aria-label={shown?.name ?? 'Empty'}
+    class={['slot', mine && 'mine']}
+    aria-label={mine ? 'Mine' : (shown?.name ?? 'Empty')}
     style:background={shown?.hex}
     style:color={shown && ink(shown.id)}
     onpointerdown={(e) => taps.press(slot, e)}
   >
-    {#if shown}<ColorIcon id={shown.id} size="min(45vw, 20dvh)" />{/if}
+    {#if shown}
+      <ColorIcon id={shown.id} size="min(45vw, 20dvh)" />
+    {:else if mine}
+      <Bomb size="min(45vw, 20dvh)" />
+    {/if}
     {#if taps.bursts[slot]}
       {#key taps.bursts[slot].id}
         <span class="shards" aria-hidden="true">
           {#each taps.bursts[slot].shards as shard, i (i)}
             <span
-              style:background="color-mix(in srgb, {find(taps.bursts[slot].color)?.hex}, {shard.shade > 1 ? '#fff' : '#000'} {Math.abs(shard.shade - 1) * 70}%)"
+              style:background="color-mix(in srgb, {find(taps.bursts[slot].color)?.hex ?? MINE_RED}, {shard.shade > 1 ? '#fff' : '#000'} {Math.abs(shard.shade - 1) * 70}%)"
               style:clip-path={shard.clip}
               style:transform-origin={shard.origin}
               style:--x="{shard.x}%"
@@ -54,6 +61,12 @@
 
   .slot:not([aria-label='Empty']) {
     border: 0;
+  }
+
+  .slot.mine {
+    border: 4px solid #ff453a;
+    background: #1c1c1e;
+    color: #ff453a;
   }
 
   .shards {

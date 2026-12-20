@@ -3,6 +3,7 @@
   import { session } from '../../lib/session.svelte'
   import { teamsOf } from '../../lib/teams'
   import Board from '../common/Board.svelte'
+  import { Countdown } from '../common/countdown.svelte'
   import GameLayout from '../common/GameLayout.svelte'
   import ScoreChip from '../common/ScoreChip.svelte'
   import Scoreboard from '../common/Scoreboard.svelte'
@@ -14,15 +15,7 @@
 
   const taps = new Taps(() => session.me?.slots ?? [null, null])
 
-  // Counts down from the server's remaining time, so phone clocks don't matter
-  let now = $state(performance.now())
-  let deadline = $derived(performance.now() + session.timeLeft)
-  let seconds = $derived(Math.max(0, Math.ceil((deadline - now) / 1000)))
-
-  $effect(() => {
-    const interval = setInterval(() => (now = performance.now()), 100)
-    return () => clearInterval(interval)
-  })
+  const countdown = new Countdown()
 
   let teams = $derived(teamsOf(session.contestants, lobby.colors, (color) => taps.unconfirmed(color)))
 
@@ -35,7 +28,7 @@
 <GameLayout>
   {#snippet header()}
     {#if session.me?.playing}
-      <strong class="time">{seconds}</strong>
+      <strong class="time">{countdown.seconds}</strong>
       {#each lobby.teams ? [] : chips as player (player.id)}
         <ScoreChip color={session.colorOf(player.color)} name={player.name} score={taps.score(player)} />
       {/each}
@@ -46,7 +39,7 @@
     {#if lobby.teams}<TeamScores {teams} />{/if}
     <Board {taps} colors={lobby.colors} />
   {:else}
-    <strong class="big-time" role="timer">{seconds}</strong>
+    <strong class="big-time" role="timer">{countdown.seconds}</strong>
     {#if lobby.teams}
       <TeamScores {teams} />
     {:else}

@@ -34,6 +34,7 @@ export function createRoom(hostId: string, gameType: GameType) {
     survival: null,
     bomb: null,
     reflex: null,
+    solo: null,
   }
   rooms.set(room.code, room)
   return room
@@ -60,7 +61,7 @@ export function leave(socket: GameSocket) {
   // The longest-waiting player takes over as host
   if (room.hostId === socket.id) room.hostId = next
   if (room.phase === 'playing' && player.playing) {
-    if (active(room).length < MIN_PLAYERS) finish(room)
+    if (active(room).length < MIN_PLAYERS[room.gameType]) finish(room)
     else games[room.gameType].playerLeft(room, player)
   }
   broadcast(room)

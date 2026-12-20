@@ -2,7 +2,7 @@ export type ColorId =
   | 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange' | 'pink' | 'cyan'
   | 'lime' | 'brown' | 'white' | 'gray' | 'navy' | 'maroon' | 'teal' | 'lavender'
 
-export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb' | 'reflex'
+export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb' | 'reflex' | 'solo'
 
 export type ReflexRounds = 3 | 5 | 10
 
@@ -39,9 +39,20 @@ export interface Duel {
   winnerMs: number | null
 }
 
+export interface Solo {
+  number: number
+  total: number
+  playerId: string
+  /** The name is shown, then they play */
+  stage: 'ready' | 'live'
+}
+
 export type Phase = 'lobby' | 'playing' | 'finished'
 export type Duration = 15 | 30 | 60
 export type SlotIndex = 0 | 1
+
+/** What one half of a screen holds. Mines are only in Solo */
+export type Slot = ColorId | 'mine' | null
 
 export interface Color {
   id: ColorId
@@ -59,11 +70,11 @@ export interface Player {
   /** Quickest tap this game in milliseconds, from the color appearing */
   fastest: number | null
   /** The two halves of this player's screen */
-  slots: [ColorId | null, ColorId | null]
+  slots: [Slot, Slot]
 }
 
 export interface StartOptions {
-  /** Chaos: length of the game in seconds */
+  /** Chaos: length of the game in seconds. Solo: length of each turn */
   duration: Duration
   /** Duel: how many duels each player gets */
   duels: number
@@ -71,6 +82,8 @@ export interface StartOptions {
   bombMode: BombMode
   /** Chaos in teams: colors per team, or null for the suggested number */
   perTeam: number | null
+  /** Solo: add a mine that costs points */
+  mines: boolean
   /** Reflex: how many rounds */
   rounds: ReflexRounds
 }
@@ -96,6 +109,8 @@ export interface Clickables {
 }
 
 export interface Lobby {
+  /** The current turn, when playing Solo */
+  solo: Solo | null
   /** Set when teams are on and at least two have formed */
   clickables: Clickables | null
   /** Chaos in teams: players who pick the same color are a team */
@@ -130,12 +145,12 @@ export type Highlight =
   | { kind: 'streak'; playerId: string; count: number }
   | { kind: 'comeback' | 'lead'; playerId: string }
 
-/** What one tap changed. Much smaller than a full lobby update */
+/** What changed on the board, by a tap or by itself. Much smaller than a full lobby update */
 export interface Tap {
   scorerId: string
   score: number
-  fastest: number
-  changes: { playerId: string; slot: SlotIndex; color: ColorId | null }[]
+  fastest: number | null
+  changes: { playerId: string; slot: SlotIndex; color: Slot }[]
 }
 
 export interface ClientToServerEvents {
@@ -153,8 +168,8 @@ export interface ClientToServerEvents {
   'lobby:kick': (playerId: string, reply: (result: Result) => void) => void
   /** Host only */
   'game:start': (options: StartOptions, reply: (result: Result) => void) => void
-  /** `ms` is the time from the color showing to the tap, or null if unknown */
-  'game:press': (slot: SlotIndex, color: ColorId, ms: number | null) => void
+  /** A null color is a tap on an empty half. `ms` is the time from the color showing to the tap, or null if unknown */
+  'game:press': (slot: SlotIndex, color: Slot, ms: number | null) => void
   /** `pass` is the handover being answered. `targetId` is only used in targeted mode */
   'bomb:pass': (pass: number, targetId: string | null) => void
   /** `ms` is timed on the phone. Null means the screen wasn't green yet */

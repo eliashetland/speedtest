@@ -60,7 +60,7 @@ export const lastStanding: Game = {
     const survival = room.survival!
     // Someone who was already out: move the colors on their screen elsewhere
     if (!survival.aliveIds.includes(leaver.id)) {
-      for (const color of leaver.slots) if (color) place(room, color)
+      for (const color of leaver.slots) if (color && color !== 'mine') place(room, color)
       return
     }
     survival.aliveIds = survival.aliveIds.filter((id) => id !== leaver.id)

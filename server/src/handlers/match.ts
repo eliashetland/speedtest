@@ -2,6 +2,7 @@
 import { clearBoard, finish } from '../games/board.ts'
 import { passBomb } from '../games/bomb/bomb.ts'
 import { reflexTap } from '../games/reflex/reflex.ts'
+import { penalize } from '../games/solo/solo.ts'
 import { games } from '../games/index.ts'
 import type { GameSocket } from '../io.ts'
 import { active, broadcast, findRoom, isReady } from '../rooms.ts'
@@ -39,8 +40,10 @@ export function matchHandlers(socket: GameSocket) {
     const found = findRoom(socket)
     if (!found || found.room.phase !== 'playing') return
     const { room, player } = found
-    // Ignore taps on a slot whose color has changed since the player saw it
-    if (!color || player.slots[slot] !== color) return
+    // Ignore taps on a slot that has changed since the player saw it
+    if (player.slots[slot] !== color) return
+    // Only Solo takes points for these
+    if (color === null || color === 'mine') return penalize(room, player, slot)
     const owner = [...room.players.values()].find((p) => p.color === color)
     if (!owner) return
 

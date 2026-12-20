@@ -13,6 +13,7 @@ server/src/
   games/last-standing/  Last Man Standing rules
   games/bomb/       Bomb rules
   games/reflex/     Reflex rules
+  games/solo/       Solo rules: turns and mines
   games/board.ts    the colored slots on the screens
   rooms.ts          what a room holds
   membership.ts     creating, entering and leaving rooms
@@ -27,7 +28,8 @@ client/src/
   games/last-standing/  Last Man Standing screen
   games/bomb/       Bomb screen and settings
   games/reflex/     Reflex screen and settings
-  games/common/     what both games use: the tap slots, shatter effect, scoreboard
+  games/solo/       Solo screen and settings
+  games/common/     what the games share: the tap slots, shatter effect, scoreboard
   lib/session.svelte.ts   the app's state and everything it sends to the server
 
 shared/events.ts    the messages between phone and server

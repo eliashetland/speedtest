@@ -1,4 +1,5 @@
 // The app's state, and everything it can ask the server to do
+import { flushSync } from 'svelte'
 import type { BombMode, ColorId, Duration, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
 import { MAX_DUELS } from './options'
@@ -28,6 +29,8 @@ class Session {
   // Host settings, kept between games
   duration = $state<Duration>(15)
   rounds = $state<ReflexRounds>(5)
+  /** Solo only */
+  mines = $state(false)
   /** The host's colors per team, for the team sizes it was chosen for */
   teamChoice = $state<{ lineup: string; value: number } | null>(null)
 
@@ -143,7 +146,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, bombMode: this.bombMode, rounds: this.rounds, perTeam: this.perTeam }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, bombMode: this.bombMode, rounds: this.rounds, perTeam: this.perTeam, mines: this.mines }, this.reply)
   }
 
   end() {
@@ -176,9 +179,16 @@ class Session {
       const find = (id: string) => this.lobby?.players.find((p) => p.id === id)
       const scorer = find(tap.scorerId)
       if (scorer) Object.assign(scorer, { score: tap.score, fastest: tap.fastest })
+      let emptied = false
       for (const { playerId, slot, color } of tap.changes) {
+        // Lets the board see slots empty, even if the same color is put right back
+        if (color !== null && emptied) {
+          flushSync()
+          emptied = false
+        }
         const player = find(playerId)
         if (player) player.slots[slot] = color
+        emptied ||= color === null
       }
     }
 

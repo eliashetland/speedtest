@@ -1,13 +1,12 @@
 // Chaos: every player's color is on the board once. Tap your own as often as you can.
-import type { Duration, Tap } from '../../../../shared/events.ts'
+import type { Tap } from '../../../../shared/events.ts'
+import { DURATIONS } from '../../config.ts'
 import { io } from '../../io.ts'
 import { active, broadcast, teamsOn, type Room } from '../../rooms.ts'
 import { finish, place } from '../board.ts'
 import type { Game } from '../types.ts'
 import { highlight, newChaosState } from './highlights.ts'
 import { clickables } from './teams.ts'
-
-const DURATIONS: Duration[] = [15, 30, 60] // seconds
 
 // The colors in play: one per player, or one per team
 const colorsInPlay = (room: Room) => new Set(active(room).map((p) => p.color!))
@@ -18,7 +17,7 @@ function fillBoard(room: Room) {
   for (const player of room.players.values()) {
     for (const slot of [0, 1] as const) {
       const color = player.slots[slot]
-      if (!color) continue
+      if (!color || color === 'mine') continue
       const left = wanted.get(color) ?? 0
       if (left > 0) wanted.set(color, left - 1)
       else player.slots[slot] = null
@@ -57,9 +56,9 @@ export const chaos: Game = {
     // Highlights are about single players, so teams have none
     if (moment && !teamsOn(room) && !room.players.get(room.hostId)?.playing) io.to(room.hostId).emit('game:highlight', moment)
 
+    // Send only what changed, to keep the lag down
     player.slots[slot] = null
     const target = place(room, color, { player, slot })
-    // Send only what changed, to keep the lag down
     const changes: Tap['changes'] = [{ playerId: player.id, slot, color: null }]
     if (target) changes.push({ playerId: target.player.id, slot: target.slot, color })
     io.to(room.code).emit('game:tap', { scorerId: owner.id, score: owner.score, fastest: owner.fastest!, changes })

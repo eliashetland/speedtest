@@ -6,6 +6,7 @@
   import ChaosSettings from '../games/chaos/ChaosSettings.svelte'
   import ReflexSettings from '../games/reflex/ReflexSettings.svelte'
   import DuelSettings from '../games/duel/DuelSettings.svelte'
+  import SoloSettings from '../games/solo/SoloSettings.svelte'
   import { session } from '../lib/session.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
@@ -13,6 +14,8 @@
 
 {#if lobby.gameType === 'chaos'}
   <ChaosSettings {lobby} />
+{:else if lobby.gameType === 'solo'}
+  <SoloSettings />
 {:else if lobby.gameType === 'duel'}
   <DuelSettings />
 {:else if lobby.gameType === 'bomb'}

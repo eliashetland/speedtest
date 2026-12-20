@@ -1,12 +1,12 @@
 // Your two slots: what they show, and what happens when you tap one.
 // A tap shows its effect right away, without waiting for the server.
-import type { ColorId, Player, SlotIndex } from '../../../../shared/events.ts'
+import type { ColorId, Player, Slot, SlotIndex } from '../../../../shared/events.ts'
 import { socket } from '../../lib/socket'
 import { shatter, type Shard } from './shatter'
 
 interface Burst {
   id: number
-  color: ColorId
+  color: ColorId | 'mine'
   /** The server has emptied the slot */
   confirmed: boolean
   shards: Shard[]
@@ -44,7 +44,8 @@ export class Taps {
         if (!burst) continue
         const current = this.#slots()[slot]
         if (!current) burst.confirmed = true
-        else if (current !== burst.color || burst.confirmed) this.bursts[slot] = null
+        // The same color coming straight back lets the pieces finish falling
+        else if (current !== burst.color) this.bursts[slot] = null
       }
     })
   }
@@ -61,7 +62,7 @@ export class Taps {
   }
 
   /** Points tapped for this color that the server has not confirmed yet */
-  unconfirmed(color: ColorId) {
+  unconfirmed(color: ColorId | 'mine') {
     return ([0, 1] as const).filter((slot) => this.#pending(slot) === color).length
   }
 
@@ -70,9 +71,18 @@ export class Taps {
     return player.score + (player.color ? this.unconfirmed(player.color) : 0)
   }
 
+  /** The same for Solo, where the mine costs points */
+  soloScore(player: Player) {
+    return Math.max(0, this.score(player) - 2 * this.unconfirmed('mine'))
+  }
+
   press(slot: SlotIndex, event: PointerEvent & { currentTarget: HTMLElement }) {
     const color = this.visible(slot)
-    if (!color) return
+    if (!color) {
+      // Truly empty, and not just waiting for the answer to my last tap
+      if (!this.#slots()[slot]) socket.emit('game:press', slot, null, null)
+      return
+    }
     // The cracks start under the finger
     const box = event.currentTarget.getBoundingClientRect()
     const x = ((event.clientX - box.left) / box.width) * 100
