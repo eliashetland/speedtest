@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flushSync } from 'svelte'
   import LogIn from '@lucide/svelte/icons/log-in'
   import Plus from '@lucide/svelte/icons/plus'
   import Zap from '@lucide/svelte/icons/zap'
@@ -9,6 +10,8 @@
   function open(mode: 'create' | 'join') {
     goFullscreen()
     session.show(mode)
+    // Shows the next screen while still inside the tap, which phones require to open the keyboard
+    flushSync()
   }
 </script>
 

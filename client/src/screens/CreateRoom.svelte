@@ -18,7 +18,7 @@
   <BackButton />
   <h2>Create room</h2>
   <form onsubmit={submit}>
-    <NameField />
+    <NameField focus />
     <fieldset class="segmented games">
       <legend>Game type</legend>
       {#each Object.entries(gameTypes) as [id, label] (id)}

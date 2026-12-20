@@ -2,6 +2,7 @@
 <script lang="ts">
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
   import LogIn from '@lucide/svelte/icons/log-in'
+  import { flushSync } from 'svelte'
   import BackButton from '../components/BackButton.svelte'
   import ErrorMessage from '../components/ErrorMessage.svelte'
   import NameField from '../components/NameField.svelte'
@@ -12,6 +13,8 @@
   function submitCode(event: SubmitEvent) {
     event.preventDefault()
     session.enterCode()
+    // Shows the name field while still inside the tap, which phones require to open the keyboard
+    flushSync()
   }
 
   function submitName(event: SubmitEvent) {
@@ -38,7 +41,7 @@
     </form>
   {:else}
     <form onsubmit={submitName}>
-      <NameField />
+      <NameField focus />
       <div class="actions">
         <ErrorMessage />
         <button class="btn primary" disabled={!session.connected}>Join room <LogIn size={22} /></button>
