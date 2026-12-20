@@ -5,6 +5,7 @@
   import Zap from '@lucide/svelte/icons/zap'
   import X from '@lucide/svelte/icons/x'
   import type { ColorId, Highlight, Lobby, SlotIndex } from '../../shared/events.ts'
+  import { shatter, type Shard } from './shatter'
   import { socket } from './socket'
 
   interface Props {
@@ -72,9 +73,43 @@
 
   const find = (id: ColorId | null) => lobby.colors.find((c) => c.id === id)
 
-  function press(slot: SlotIndex) {
-    const color = slots[slot]
-    if (color) socket.emit('game:press', slot, color)
+  // A tapped color shatters right away, without waiting for the server
+  interface Burst {
+    id: number
+    color: ColorId
+    /** The server has emptied the slot */
+    confirmed: boolean
+    shards: Shard[]
+  }
+  let bursts = $state<[Burst | null, Burst | null]>([null, null])
+  let burstId = 0
+
+  // What a slot shows: nothing while its tapped color is waiting for the server
+  function visible(slot: SlotIndex) {
+    const burst = bursts[slot]
+    return burst && !burst.confirmed && slots[slot] === burst.color ? null : slots[slot]
+  }
+
+  // A new color in a slot replaces whatever is left of the old one
+  $effect(() => {
+    for (const slot of [0, 1] as const) {
+      const burst = bursts[slot]
+      if (!burst) continue
+      const current = slots[slot]
+      if (!current) burst.confirmed = true
+      else if (current !== burst.color || burst.confirmed) bursts[slot] = null
+    }
+  })
+
+  function press(slot: SlotIndex, event: PointerEvent & { currentTarget: HTMLElement }) {
+    const color = visible(slot)
+    if (!color) return
+    // The cracks start under the finger
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - box.left) / box.width) * 100
+    const y = ((event.clientY - box.top) / box.height) * 100
+    bursts[slot] = { id: ++burstId, color, confirmed: false, shards: shatter(x, y) }
+    socket.emit('game:press', slot, color)
   }
 </script>
 
@@ -94,12 +129,31 @@
 
   {#if me?.playing}
     {#each [0, 1] as const as slot (slot)}
+      {const shown = $derived(find(visible(slot)))}
       <button
         class="slot"
-        aria-label={find(slots[slot])?.name ?? 'Empty'}
-        style:background={find(slots[slot])?.hex}
-        onpointerdown={() => press(slot)}
-      ></button>
+        aria-label={shown?.name ?? 'Empty'}
+        style:background={shown?.hex}
+        onpointerdown={(e) => press(slot, e)}
+      >
+        {#if bursts[slot]}
+          {#key bursts[slot].id}
+            <span class="shards" aria-hidden="true">
+              {#each bursts[slot].shards as shard, i (i)}
+                <span
+                  style:background={find(bursts[slot].color)?.hex}
+                  style:clip-path={shard.clip}
+                  style:transform-origin={shard.origin}
+                  style:filter="brightness({shard.shade})"
+                  style:--x="{shard.x}%"
+                  style:--y="{shard.y}%"
+                  style:--turn="{shard.turn}deg"
+                ></span>
+              {/each}
+            </span>
+          {/key}
+        {/if}
+      </button>
     {/each}
   {:else}
     <strong class="big-time" role="timer">{seconds}</strong>
@@ -213,6 +267,7 @@
   }
 
   .slot {
+    position: relative;
     flex: 1;
     border: 2px dashed var(--line);
     border-radius: 2rem;
@@ -222,5 +277,31 @@
 
   .slot:not([aria-label='Empty']) {
     border: 0;
+  }
+  .shards {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Each shard covers the whole slot and is clipped to its own shape */
+  .shards span {
+    position: absolute;
+    inset: 0;
+    border-radius: 2rem;
+    animation: break 0.4s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+  }
+
+  @keyframes break {
+    to {
+      transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(0.7);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shards {
+      display: none;
+    }
   }
 </style>

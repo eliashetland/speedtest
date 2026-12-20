@@ -254,9 +254,7 @@ legend {
 }
 
 .card.mine {
-  background: #fff;
-  color: var(--bg);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .name {

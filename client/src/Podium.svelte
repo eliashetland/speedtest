@@ -1,4 +1,6 @@
 <script lang="ts">
+  import confetti from 'canvas-confetti'
+  import { onMount } from 'svelte'
   import type { Color, Player } from '../../shared/events.ts'
 
   let { players, colors, myId }: { players: Player[]; colors: Color[]; myId?: string } = $props()
@@ -11,6 +13,27 @@
   // Tied players share a place
   const place = (player: Player) => ranked.findIndex((p) => p.score === player.score) + 1
   const hex = (player: Player) => colors.find((c) => c.id === player.color)?.hex
+
+  onMount(() => {
+    const winner = ranked[0]
+    if (!winner || winner.score === 0) return
+    const options = {
+      colors: [hex(winner) ?? '#ffffff', '#ffffff', '#ffd54f'],
+      disableForReducedMotion: true,
+    }
+    // Timed to when the winner's bar lands: a big burst, then one from each side
+    const timers = [
+      setTimeout(() => confetti({ ...options, particleCount: 140, spread: 90, origin: { y: 0.55 } }), 1600),
+      setTimeout(() => {
+        confetti({ ...options, particleCount: 60, angle: 60, spread: 60, origin: { x: 0, y: 0.7 } })
+        confetti({ ...options, particleCount: 60, angle: 120, spread: 60, origin: { x: 1, y: 0.7 } })
+      }, 2000),
+    ]
+    return () => {
+      timers.forEach(clearTimeout)
+      confetti.reset()
+    }
+  })
 </script>
 
 <ol class="podium" aria-label="Top three">
@@ -84,11 +107,7 @@
   }
 
   .name.mine {
-    padding: 0.1rem 0.6rem;
-    border-radius: 1rem;
-    background: #fff;
-    color: var(--bg);
-    font-weight: 700;
+    font-weight: 800;
   }
 
   @keyframes grow {
