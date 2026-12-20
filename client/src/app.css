@@ -177,6 +177,11 @@ legend {
   margin-bottom: 0.5rem;
 }
 
+.segmented.games {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+
 .segmented label {
   display: grid;
   place-items: center;

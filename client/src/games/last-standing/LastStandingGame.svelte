@@ -6,7 +6,7 @@
   import GameLayout from '../common/GameLayout.svelte'
   import Scoreboard from '../common/Scoreboard.svelte'
   import { Taps } from '../common/taps.svelte'
-  import RoundCard from './RoundCard.svelte'
+  import RoundCard from '../common/RoundCard.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
 

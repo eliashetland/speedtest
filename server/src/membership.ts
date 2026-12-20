@@ -30,6 +30,7 @@ export function createRoom(hostId: string, gameType: GameType) {
     chaos: newChaosState(),
     duel: newDuelState(),
     survival: null,
+    bomb: null,
   }
   rooms.set(room.code, room)
   return room

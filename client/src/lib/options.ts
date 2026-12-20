@@ -1,8 +1,10 @@
 // Choices shown in menus
-import type { Duration, GameType } from '../../../shared/events.ts'
+import type { BombMode, Duration, GameType } from '../../../shared/events.ts'
 
 // A Record, so the type-check fails if a game type has no label
-export const gameTypes: Record<GameType, string> = { chaos: 'Chaos', duel: 'Duel', 'last-standing': 'Last Man Standing' }
+export const gameTypes: Record<GameType, string> = { chaos: 'Chaos', duel: 'Duel', 'last-standing': 'Last Man Standing', bomb: 'Bomb' }
+
+export const bombModes: Record<BombMode, string> = { order: 'Random order', targeted: 'Targeted' }
 
 export const durations: Duration[] = [15, 30, 60]
 

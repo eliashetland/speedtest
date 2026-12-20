@@ -32,5 +32,6 @@ export function finish(room: Room) {
   room.phase = 'finished'
   room.duel = { current: null, queue: [] }
   room.survival = null
+  room.bomb = null
   clearBoard(room)
 }

@@ -1,6 +1,7 @@
 <!-- Shows whichever game the room is playing -->
 <script lang="ts">
   import type { Lobby } from '../../../shared/events.ts'
+  import BombGame from './bomb/BombGame.svelte'
   import ChaosGame from './chaos/ChaosGame.svelte'
   import DuelGame from './duel/DuelGame.svelte'
   import LastStandingGame from './last-standing/LastStandingGame.svelte'
@@ -12,6 +13,8 @@
   <ChaosGame {lobby} />
 {:else if lobby.gameType === 'duel'}
   <DuelGame {lobby} />
-{:else}
+{:else if lobby.gameType === 'last-standing'}
   <LastStandingGame {lobby} />
+{:else}
+  <BombGame {lobby} />
 {/if}

@@ -2,6 +2,7 @@
 import type { ColorId, GameType, Phase, Player, Survival } from '../../shared/events.ts'
 import { COLORS, MIN_PLAYERS } from './config.ts'
 import type { ChaosState } from './games/chaos/highlights.ts'
+import type { BombState } from './games/bomb/bomb.ts'
 import type { DuelState } from './games/duel/duel.ts'
 import { io, type GameSocket } from './io.ts'
 
@@ -19,6 +20,7 @@ export interface Room {
   chaos: ChaosState
   duel: DuelState
   survival: Survival | null
+  bomb: BombState | null
 }
 
 export const rooms = new Map<string, Room>()
@@ -47,6 +49,7 @@ export function broadcast(room: Room) {
     phase,
     duel: room.duel.current,
     survival: room.survival,
+    bomb: room.bomb?.current ?? null,
     timeLeft: phase === 'playing' ? Math.max(0, room.endsAt - Date.now()) : 0,
     players,
     colors: COLORS,

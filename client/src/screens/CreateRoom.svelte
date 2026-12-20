@@ -19,7 +19,7 @@
   <h2>Create room</h2>
   <form onsubmit={submit}>
     <NameField />
-    <fieldset class="segmented">
+    <fieldset class="segmented games">
       <legend>Game type</legend>
       {#each Object.entries(gameTypes) as [id, label] (id)}
         <label><input type="radio" bind:group={session.gameType} value={id} /> {label}</label>

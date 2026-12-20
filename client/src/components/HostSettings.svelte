@@ -7,7 +7,7 @@
   let { lobby }: { lobby: Lobby } = $props()
 </script>
 
-<fieldset class="segmented">
+<fieldset class="segmented games">
   <legend>Game type</legend>
   {#each Object.entries(gameTypes) as [id, label] (id)}
     <label>

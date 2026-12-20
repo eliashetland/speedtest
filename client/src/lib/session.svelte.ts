@@ -1,5 +1,5 @@
 // The app's state, and everything it can ask the server to do
-import type { ColorId, Duration, GameType, Lobby, Result, Tap } from '../../../shared/events.ts'
+import type { BombMode, ColorId, Duration, GameType, Lobby, Result, Tap } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
 import { MAX_DUELS } from './options'
 import { roomFromLink } from './room-link'
@@ -27,6 +27,7 @@ class Session {
 
   // Host settings, kept between games
   duration = $state<Duration>(15)
+  bombMode = $state<BombMode>('order')
   /** Unset means everyone meets every opponent twice */
   chosenDuels = $state<number | null>(null)
 
@@ -127,7 +128,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, bombMode: this.bombMode }, this.reply)
   }
 
   end() {

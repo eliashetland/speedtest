@@ -1,6 +1,7 @@
 // Starting, tapping and ending, for whichever game the room is playing
 import { MIN_PLAYERS } from '../config.ts'
 import { clearBoard, finish } from '../games/board.ts'
+import { passBomb } from '../games/bomb/bomb.ts'
 import { games } from '../games/index.ts'
 import type { GameSocket } from '../io.ts'
 import { active, broadcast, findRoom } from '../rooms.ts'
@@ -52,6 +53,11 @@ export function matchHandlers(socket: GameSocket) {
     owner.score++
     owner.fastest = Math.min(owner.fastest ?? ms, ms)
     games[room.gameType].tapped(room, { player, slot, color, owner, ms })
+  })
+
+  socket.on('bomb:pass', (pass, targetId) => {
+    const found = findRoom(socket)
+    if (found?.room.phase === 'playing') passBomb(found.room, found.player, pass, targetId)
   })
 
   // Host only: back to the lobby

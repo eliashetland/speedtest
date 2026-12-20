@@ -1,7 +1,8 @@
 import type { GameType } from '../../../shared/events.ts'
+import { bomb } from './bomb/bomb.ts'
 import { chaos } from './chaos/chaos.ts'
 import { duel } from './duel/duel.ts'
 import { lastStanding } from './last-standing/last-standing.ts'
 import type { Game } from './types.ts'
 
-export const games: Record<GameType, Game> = { chaos, duel, 'last-standing': lastStanding }
+export const games: Record<GameType, Game> = { chaos, duel, 'last-standing': lastStanding, bomb }

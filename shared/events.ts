@@ -2,7 +2,10 @@ export type ColorId =
   | 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange' | 'pink' | 'cyan'
   | 'lime' | 'brown' | 'white' | 'gray' | 'navy' | 'maroon' | 'teal' | 'lavender'
 
-export type GameType = 'chaos' | 'duel' | 'last-standing'
+export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb'
+
+/** How the bomb moves: in a set order, or to whoever the holder picks */
+export type BombMode = 'order' | 'targeted'
 
 export interface Survival {
   round: number
@@ -52,9 +55,22 @@ export interface StartOptions {
   duration: Duration
   /** Duel: how many duels each player gets */
   duels: number
+  /** Bomb: how it is passed on */
+  bombMode: BombMode
+}
+
+export interface Bomb extends Survival {
+  mode: BombMode
+  holderId: string | null
+  /** The half of the holder's screen the bomb is on */
+  slot: SlotIndex
+  /** Counts handovers, so a late tap can be told apart */
+  passes: number
 }
 
 export interface Lobby {
+  /** The current round, when playing Bomb */
+  bomb: Bomb | null
   /** The current round, when playing Last Man Standing */
   survival: Survival | null
   /** The current duel, when playing Duel */
@@ -104,6 +120,8 @@ export interface ClientToServerEvents {
   'game:start': (options: StartOptions, reply: (result: Result) => void) => void
   /** `ms` is the time from the color showing to the tap, or null if unknown */
   'game:press': (slot: SlotIndex, color: ColorId, ms: number | null) => void
+  /** `pass` is the handover being answered. `targetId` is only used in targeted mode */
+  'bomb:pass': (pass: number, targetId: string | null) => void
   /** Host only. Returns everyone to the lobby */
   'game:end': (reply: (result: Result) => void) => void
 }
