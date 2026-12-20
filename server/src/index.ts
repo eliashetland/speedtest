@@ -1,5 +1,6 @@
 import { Server, type Socket } from 'socket.io'
-import type { ClientToServerEvents, Color, ColorId, Duration, GameType, Highlight, Phase, Player, SlotIndex, Tap, ServerToClientEvents } from '../../shared/events.ts'
+import { schedule, type Pair } from './schedule.ts'
+import type { ClientToServerEvents, Color, ColorId, Duel, Duration, GameType, Highlight, Phase, Player, SlotIndex, Tap, ServerToClientEvents } from '../../shared/events.ts'
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>
 
@@ -11,7 +12,10 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(port, {
 })
 
 const MIN_PLAYERS = 2
-const GAME_TYPES: GameType[] = ['chaos']
+const GAME_TYPES: GameType[] = ['chaos', 'duel']
+const MAX_DUELS = 30 // per player
+const READY_MS = 2000 // names on screen before a duel, plus a random wait so nobody can time it
+const WON_MS = 1500
 const DURATIONS: Duration[] = [15, 30, 60] // seconds
 const STREAK_STEP = 10
 const COMEBACK_POINTS = 5
@@ -45,6 +49,8 @@ interface Room {
   placedAt: Map<ColorId, number> // when each color last appeared
   streak: { id: string; count: number }
   leader: string // the last player to take the sole lead
+  duel: Duel | null
+  duels: Pair[] // still to be played
   behind: Map<string, number> // furthest each player has trailed the leader
   players: Map<string, Player> // keyed by socket id
 }
@@ -62,9 +68,9 @@ function broadcast(code: string) {
   const players = [...room.players.values()]
   const inGame = active(room)
   const ready = inGame.length >= MIN_PLAYERS && inGame.every((p) => p.color !== null)
-  const { hostId, gameType, phase } = room
+  const { hostId, gameType, phase, duel } = room
   const timeLeft = phase === 'playing' ? Math.max(0, room.endsAt - Date.now()) : 0
-  io.to(code).emit('lobby:update', { code, hostId, gameType, phase, timeLeft, players, colors: COLORS, minPlayers: MIN_PLAYERS, ready })
+  io.to(code).emit('lobby:update', { code, hostId, gameType, phase, duel, timeLeft, players, colors: COLORS, minPlayers: MIN_PLAYERS, ready })
 }
 
 function findRoom(socket: GameSocket) {
@@ -117,13 +123,66 @@ function highlight(room: Room, scorer: Player): Highlight | undefined {
 function finish(room: Room) {
   clearTimeout(room.timer)
   room.phase = 'finished'
+  room.duel = null
+  room.duels = []
+  clearBoard(room)
+}
+
+function clearBoard(room: Room) {
   for (const player of room.players.values()) player.slots = [null, null]
 }
 
+// Both colors go to the same random phone, so neither tap has a faster connection
+function deal(room: Room, pair: Pair) {
+  const phones = active(room)
+  const phone = phones[Math.floor(Math.random() * phones.length)]!
+  const [a, b] = Math.random() < 0.5 ? pair : [pair[1], pair[0]]
+  const colorA = room.players.get(a)!.color!
+  const colorB = room.players.get(b)!.color!
+  phone.slots = [colorA, colorB]
+  room.placedAt.set(colorA, Date.now()).set(colorB, Date.now())
+}
+
+function nextDuel(code: string, room: Room) {
+  clearTimeout(room.timer)
+  const pair = room.duels.shift()
+  if (!pair) {
+    finish(room)
+    return broadcast(code)
+  }
+  const duel: Duel = {
+    number: (room.duel?.number ?? 0) + 1,
+    total: (room.duel?.number ?? 0) + 1 + room.duels.length,
+    playerIds: pair,
+    stage: 'ready',
+    winnerId: null,
+    winnerMs: null,
+  }
+  room.duel = duel
+  clearBoard(room)
+  broadcast(code)
+  room.timer = setTimeout(() => {
+    duel.stage = 'live'
+    deal(room, pair)
+    broadcast(code)
+  }, READY_MS + Math.random() * 1500)
+}
+
 // Keeps exactly one of each player's color on the board after someone leaves
-function removeFromGame(room: Room, leaver: Player) {
+function removeFromGame(code: string, room: Room, leaver: Player) {
   if (!leaver.playing) return
   if (active(room).length < MIN_PLAYERS) return finish(room)
+  if (room.gameType === 'duel') {
+    // Their remaining duels are dropped
+    room.duels = room.duels.filter((pair) => !pair.includes(leaver.id))
+    if (room.duel?.playerIds.includes(leaver.id)) return nextDuel(code, room)
+    if (room.duel) {
+      room.duel.total = room.duel.number + room.duels.length
+      // The colors left with that phone, so show them on another one
+      if (room.duel.stage === 'live' && leaver.slots.some(Boolean)) deal(room, room.duel.playerIds)
+    }
+    return
+  }
   for (const player of room.players.values()) {
     for (const slot of [0, 1] as const) {
       if (player.slots[slot] === leaver.color) player.slots[slot] = null
@@ -148,7 +207,7 @@ function leave(socket: GameSocket) {
   }
   // The longest-waiting player takes over as host
   if (room.hostId === socket.id) room.hostId = next
-  if (room.phase === 'playing') removeFromGame(room, player)
+  if (room.phase === 'playing') removeFromGame(code, room, player)
   broadcast(code)
 }
 
@@ -181,7 +240,7 @@ io.on('connection', (socket) => {
 
     leave(socket)
     const code = newCode()
-    const room: Room = { hostId: socket.id, gameType, phase: 'lobby', endsAt: 0, placedAt: new Map(), streak: { id: '', count: 0 }, leader: '', behind: new Map(), players: new Map() }
+    const room: Room = { hostId: socket.id, gameType, phase: 'lobby', endsAt: 0, placedAt: new Map(), streak: { id: '', count: 0 }, leader: '', duel: null, duels: [], behind: new Map(), players: new Map() }
     lobbies.set(code, room)
     enter(socket, code, room, name)
     reply({ ok: true, code })
@@ -222,37 +281,56 @@ io.on('connection', (socket) => {
     broadcast(code)
   })
 
-  socket.on('game:start', (duration, reply) => {
+  socket.on('game:start', (options, reply) => {
     if (typeof reply !== 'function') return
     const found = findRoom(socket)
     if (found?.room.hostId !== socket.id) return reply({ ok: false, error: 'Only the host can start' })
-    if (found.room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
-    if (!DURATIONS.includes(duration)) return reply({ ok: false, error: 'Unknown game length' })
-    const players = active(found.room)
+    const { room, code } = found
+    if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
+    const players = active(room)
     if (players.length < MIN_PLAYERS || players.some((p) => p.color === null)) {
       return reply({ ok: false, error: 'Not everyone is ready' })
     }
-    const { room, code } = found
+
+    const { duration, duels } = options ?? {}
+    if (room.gameType === 'chaos' && !DURATIONS.includes(duration)) {
+      return reply({ ok: false, error: 'Unknown game length' })
+    }
+    if (room.gameType === 'duel') {
+      if (!Number.isInteger(duels) || duels < 1 || duels > MAX_DUELS) {
+        return reply({ ok: false, error: 'Unknown number of duels' })
+      }
+      if ((players.length * duels) % 2 !== 0) {
+        return reply({ ok: false, error: 'With an odd number of players, each needs an even number of duels' })
+      }
+    }
+
     room.phase = 'playing'
+    room.streak = { id: '', count: 0 }
+    room.behind.clear()
+    room.leader = ''
+    for (const player of players) {
+      player.score = 0
+      player.fastest = null
+    }
+    clearBoard(room)
+    reply({ ok: true })
+
+    if (room.gameType === 'duel') {
+      room.duel = null
+      room.duels = schedule(players.map((p) => p.id), duels)
+      return nextDuel(code, room)
+    }
     room.endsAt = Date.now() + duration * 1000
     room.timer = setTimeout(() => {
       finish(room)
       broadcast(code)
     }, duration * 1000)
-    for (const player of players) {
-      player.score = 0
-      player.fastest = null
-      player.slots = [null, null]
-    }
-    room.streak = { id: '', count: 0 }
-    room.behind.clear()
-    room.leader = ''
     for (const player of players) place(room, player.color!)
-    reply({ ok: true })
     broadcast(code)
   })
 
-  socket.on('game:press', (slot, color) => {
+  socket.on('game:press', (slot, color, phoneMs) => {
     if (slot !== 0 && slot !== 1) return
     const found = findRoom(socket)
     if (!found || found.room.phase !== 'playing') return
@@ -262,8 +340,21 @@ io.on('connection', (socket) => {
     const owner = [...room.players.values()].find((p) => p.color === color)
     if (!owner) return
     owner.score++
-    const ms = Date.now() - (room.placedAt.get(color) ?? Date.now())
+    const elapsed = Date.now() - (room.placedAt.get(color) ?? Date.now())
+    // Use the phone's own timing, which leaves out the network. It can't be longer
+    // than the time the server saw pass.
+    const timed = typeof phoneMs === 'number' && phoneMs >= 0 && phoneMs <= elapsed
+    const ms = timed ? Math.round(phoneMs) : elapsed
     owner.fastest = Math.min(owner.fastest ?? ms, ms)
+
+    if (room.duel) {
+      room.duel.stage = 'won'
+      room.duel.winnerId = owner.id
+      room.duel.winnerMs = ms
+      clearBoard(room)
+      room.timer = setTimeout(() => nextDuel(code, room), WON_MS)
+      return broadcast(code)
+    }
     const moment = highlight(room, owner)
     if (moment && !room.players.get(room.hostId)?.playing) io.to(room.hostId).emit('game:highlight', moment)
     player.slots[slot] = null

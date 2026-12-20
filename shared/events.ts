@@ -2,7 +2,18 @@ export type ColorId =
   | 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange' | 'pink' | 'cyan'
   | 'lime' | 'brown' | 'white' | 'gray' | 'navy' | 'maroon' | 'teal' | 'lavender'
 
-export type GameType = 'chaos'
+export type GameType = 'chaos' | 'duel'
+
+export interface Duel {
+  number: number
+  total: number
+  playerIds: [string, string]
+  /** Names are shown, then the colors appear, then the winner is shown */
+  stage: 'ready' | 'live' | 'won'
+  winnerId: string | null
+  /** The winner's reaction time in milliseconds, timed on the phone */
+  winnerMs: number | null
+}
 
 export type Phase = 'lobby' | 'playing' | 'finished'
 export type Duration = 15 | 30 | 60
@@ -27,7 +38,16 @@ export interface Player {
   slots: [ColorId | null, ColorId | null]
 }
 
+export interface StartOptions {
+  /** Chaos: length of the game in seconds */
+  duration: Duration
+  /** Duel: how many duels each player gets */
+  duels: number
+}
+
 export interface Lobby {
+  /** The current duel, when playing Duel */
+  duel: Duel | null
   code: string
   hostId: string
   gameType: GameType
@@ -70,8 +90,9 @@ export interface ClientToServerEvents {
   /** Host only */
   'lobby:kick': (playerId: string, reply: (result: Result) => void) => void
   /** Host only */
-  'game:start': (duration: Duration, reply: (result: Result) => void) => void
-  'game:press': (slot: SlotIndex, color: ColorId) => void
+  'game:start': (options: StartOptions, reply: (result: Result) => void) => void
+  /** `ms` is the time from the color showing to the tap, or null if unknown */
+  'game:press': (slot: SlotIndex, color: ColorId, ms: number | null) => void
   /** Host only. Returns everyone to the lobby */
   'game:end': (reply: (result: Result) => void) => void
 }

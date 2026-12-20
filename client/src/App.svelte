@@ -23,11 +23,13 @@
   import { socket } from './socket'
 
   // A Record, so the type-check fails if a game type has no label
-  const gameTypes: Record<GameType, string> = { chaos: 'Chaos' }
+  const gameTypes: Record<GameType, string> = { chaos: 'Chaos', duel: 'Duel' }
 
   const durations: Duration[] = [15, 30, 60]
 
   let duration = $state<Duration>(15)
+  // Duels per player. Unset means everyone meets every opponent twice
+  let chosenDuels = $state<number | null>(null)
   let timeLeft = $state(0)
   let name = $state('')
   let gameType = $state<GameType>('chaos')
@@ -47,6 +49,12 @@
 
   let isHost = $derived(lobby?.hostId === socket.id)
   let contestants = $derived(lobby?.players.filter((p) => p.playing) ?? [])
+
+  const MAX_DUELS = 30 // per player, the server's limit too
+  // With an odd number of players, only even numbers of duels add up
+  let duelStep = $derived(contestants.length % 2 ? 2 : 1)
+  let everyoneTwice = $derived(Math.min(MAX_DUELS, Math.max(1, contestants.length - 1) * 2))
+  let duels = $derived(Math.min(MAX_DUELS, Math.ceil((chosenDuels ?? everyoneTwice) / duelStep) * duelStep))
 
   function create() {
     error = ''
@@ -72,7 +80,7 @@
   function start() {
     goFullscreen()
     error = ''
-    socket.emit('game:start', duration, showError)
+    socket.emit('game:start', { duration, duels }, showError)
   }
 
   function end() {
@@ -318,12 +326,24 @@
         {/if}
       </p>
       {#if isHost}
-        <fieldset class="segmented">
-          <legend>Game length</legend>
-          {#each durations as seconds (seconds)}
-            <label><input type="radio" bind:group={duration} value={seconds} /> {seconds}s</label>
-          {/each}
-        </fieldset>
+        {#if lobby.gameType === 'chaos'}
+          <fieldset class="segmented">
+            <legend>Game length</legend>
+            {#each durations as seconds (seconds)}
+              <label><input type="radio" bind:group={duration} value={seconds} /> {seconds}s</label>
+            {/each}
+          </fieldset>
+        {:else}
+          <div>
+            <h3>Duels per player</h3>
+            <div class="stepper">
+              <button class="btn secondary" aria-label="Fewer duels" disabled={duels <= duelStep} onclick={() => (chosenDuels = duels - duelStep)}>−</button>
+              <strong>{duels}</strong>
+              <button class="btn secondary" aria-label="More duels" disabled={duels >= MAX_DUELS} onclick={() => (chosenDuels = duels + duelStep)}>+</button>
+            </div>
+            <p class="muted">{(contestants.length * duels) / 2} duels in total</p>
+          </div>
+        {/if}
         <button class="btn primary" disabled={!connected || !lobby.ready} onclick={start}>
           Start game <Play size={20} />
         </button>

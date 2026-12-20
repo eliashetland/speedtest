@@ -8,6 +8,7 @@
   import ColorBadge from './ColorBadge.svelte'
   import ColorIcon from './ColorIcon.svelte'
   import { ink } from './ink'
+  import DuelCard from './DuelCard.svelte'
   import { shatter, type Shard } from './shatter'
   import { socket } from './socket'
 
@@ -87,6 +88,21 @@
   let bursts = $state<[Burst | null, Burst | null]>([null, null])
   let burstId = 0
 
+  // When each slot's color appeared on this screen
+  const shownAt: [number | null, number | null] = [null, null]
+  const seen: [ColorId | null, ColorId | null] = [null, null]
+
+  $effect(() => {
+    for (const slot of [0, 1] as const) {
+      const color = slots[slot]
+      if (color === seen[slot]) continue
+      seen[slot] = color
+      shownAt[slot] = null
+      // Start the clock when the browser draws the color, not when the message arrives
+      if (color) requestAnimationFrame((time) => (shownAt[slot] = time))
+    }
+  })
+
   // Tapped, but the server's answer has not arrived yet
   function pending(slot: SlotIndex) {
     const burst = bursts[slot]
@@ -119,15 +135,27 @@
     const x = ((event.clientX - box.left) / box.width) * 100
     const y = ((event.clientY - box.top) / box.height) * 100
     bursts[slot] = { id: ++burstId, color, confirmed: false, shards: shatter(x, y) }
-    socket.emit('game:press', slot, color)
+    const since = shownAt[slot]
+    socket.emit('game:press', slot, color, since === null ? null : Math.max(0, event.timeStamp - since))
     navigator.vibrate?.(15)
   }
 </script>
 
 <div class="game">
   <header>
-    {#if me?.playing}<strong class="time">{seconds}</strong>{/if}
-    {#if me?.playing}
+    {#if lobby.duel}
+      <strong class="time">{lobby.duel.number}/{lobby.duel.total}</strong>
+      {#each lobby.duel.playerIds as id (id)}
+        {const player = $derived(lobby.players.find((p) => p.id === id))}
+        {#if player}
+          <span class="chip">
+            <ColorBadge color={find(player.color)} />
+            {player.name}: {score(player)}
+          </span>
+        {/if}
+      {/each}
+    {:else if me?.playing}
+      <strong class="time">{seconds}</strong>
       {#each contestants.length > 6 ? contestants.filter((p) => p.id === socket.id) : contestants as player (player.id)}
         <span class="chip">
           <ColorBadge color={find(player.color)} />
@@ -137,6 +165,13 @@
     {/if}
     {#if isHost}<button class="end" aria-label="End game" onclick={onend}><X size={20} /></button>{/if}
   </header>
+
+  {#if lobby.duel && (lobby.duel.stage !== 'live' || !me?.playing)}
+    <!-- Over the middle of the screen for players, in place of the timer for a managing host -->
+    <div class={['announce', me?.playing && 'floating']}>
+      <DuelCard duel={lobby.duel} players={lobby.players} colors={lobby.colors} />
+    </div>
+  {/if}
 
   {#if me?.playing}
     {#each [0, 1] as const as slot (slot)}
@@ -168,9 +203,10 @@
       </button>
     {/each}
   {:else}
+    {#if !lobby.duel}
     <strong class="big-time" role="timer">{seconds}</strong>
     <!-- Keeps its height when empty, so the scoreboard doesn't jump -->
-    <div class="highlight" role="status">
+    <div class="highlight" role="status" hidden={lobby.duel !== null}>
       {#if moment}
         {const player = $derived(lobby.players.find((p) => p.id === moment?.playerId))}
         {const Icon = $derived(icons[moment.kind])}
@@ -182,6 +218,7 @@
         {/key}
       {/if}
     </div>
+    {/if}
     <ol class="players">
       {#each contestants.toSorted((a, b) => b.score - a.score) as player (player.id)}
         <li class="card">
@@ -233,6 +270,14 @@
     flex: none;
   }
 
+  .floating {
+    position: absolute;
+    inset: 50% 1.5rem auto;
+    z-index: 1;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
   .big-time {
     padding: 1rem 0 0;
     font-family: var(--display);
@@ -242,7 +287,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .highlight {
+  .highlight:not([hidden]) {
     display: grid;
     min-height: 4.5rem;
   }
