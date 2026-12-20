@@ -1,5 +1,6 @@
 <!-- The ranking between rounds. It starts out as it was last time, and then everyone moves to
-     their new place, with an arrow for those who climbed or fell -->
+     their new place, with an arrow for those who climbed or fell. With `gained`, the new points
+     are first counted up -->
 <script lang="ts" module>
   // The order last shown, kept while this is off screen
   let last: string[] = []
@@ -17,16 +18,37 @@
   import { flip } from 'svelte/animate'
   import type { Player } from '../../../../shared/events.ts'
   import ColorBadge from '../../components/ColorBadge.svelte'
+  import RollingNumber from '../../components/RollingNumber.svelte'
   import TiebreakPoints from '../../components/TiebreakPoints.svelte'
   import { slideMs } from '../../lib/motion'
   import { byRank } from '../../lib/rank'
   import { session } from '../../lib/session.svelte'
 
-  /** `detail` adds something of the game's own to each row. `points` shows the scores, and
-      `then` orders those on the same score */
-  let { detail, points = true, then }: { detail?: Snippet<[Player]>; points?: boolean; then?: (a: Player, b: Player) => number } = $props()
+  interface Props {
+    /** Adds something of the game's own to each row */
+    detail?: Snippet<[Player]>
+    /** Shows the scores */
+    points?: boolean
+    /** Orders those on the same score */
+    then?: (a: Player, b: Player) => number
+    /** What this round added to a player's score */
+    gained?: (id: string) => number
+  }
+  let { detail, points = true, then, gained }: Props = $props()
 
-  const before = [...last]
+  const COUNT_MS = 900 // to count up the new points
+
+  /** The score as it was before this round */
+  const old = (player: Player) => player.score - (gained?.(player.id) ?? 0)
+  /** How many of the new points have been counted so far */
+  let counted = $state(0)
+  const total = (player: Player) => old(player) + Math.min(counted, gained?.(player.id) ?? 0)
+
+  // With new points to count, the order to start from follows from the scores without them
+  // svelte-ignore state_referenced_locally
+  const before = gained
+    ? session.contestants.toSorted((a, b) => old(b) - old(a) || last.indexOf(a.id) - last.indexOf(b.id)).map((p) => p.id)
+    : [...last]
   // Someone not shown before counts as last
   const was = (id: string) => (before.includes(id) ? before.indexOf(id) : before.length)
 
@@ -40,8 +62,16 @@
   })
 
   onMount(() => {
-    // A moment to find yourself before the rows move
-    const timer = setTimeout(() => (moved = true), 600)
+    let timer: ReturnType<typeof setTimeout>
+    const most = Math.max(0, ...session.contestants.map((p) => gained?.(p.id) ?? 0))
+    // One point at a time, and the rows move when all are in
+    const count = () => {
+      if (counted >= most) return void (timer = setTimeout(() => (moved = true), most ? 400 : 0))
+      counted++
+      timer = setTimeout(count, COUNT_MS / most)
+    }
+    // A moment to find yourself first
+    timer = setTimeout(count, 600)
     return () => clearTimeout(timer)
   })
 
@@ -61,7 +91,9 @@
       {@render detail?.(player)}
       {#if points}
         <TiebreakPoints {player} players={session.contestants} />
-        <strong class="score">{player.score}</strong>
+        <strong class="score">
+          {#if gained}<RollingNumber value={total(player)} />{:else}{player.score}{/if}
+        </strong>
       {/if}
     </li>
   {/each}

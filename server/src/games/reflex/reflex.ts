@@ -7,7 +7,7 @@ import type { Game } from '../types.ts'
 const ROUNDS: ReflexRounds[] = [3, 5, 10]
 const WAIT_MS = { min: 2000, max: 6000 }
 const ANSWER_MS = 3000 // how long there is to tap once green
-const RESULT_MS = 3500
+const RESULT_MS = 4500 // long enough to see the points counted and places change
 
 function startRound(room: Room) {
   clearTimeout(room.timer)

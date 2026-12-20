@@ -36,12 +36,13 @@
 <GameLayout>
   {#snippet header()}
     <strong class="time">{reflex.round}/{reflex.total}</strong>
-    {#if session.me?.playing}<span>Points: {session.me.score}</span>{/if}
+    <!-- The standings count the new points up, so the total isn't given away here -->
+    {#if session.me?.playing && reflex.stage !== 'result'}<span>Points: {session.me.score}</span>{/if}
   {/snippet}
 
   {#if reflex.stage === 'result'}
     {#if !session.me?.playing}<Fastest {lobby} />{/if}
-    <Standings>
+    <Standings gained={(id) => reflex.points[id] ?? 0}>
       {#snippet detail(player)}
         {const time = $derived(reflex.times[player.id])}
         <span>{time === undefined ? 'No tap' : time === null ? 'Too early' : `${(time / 1000).toFixed(3)}s`}</span>

@@ -21,8 +21,9 @@
   let myTurn = $derived(session.isMe(lobby.solo?.playerId ?? ''))
   let live = $derived(lobby.solo?.stage === 'live')
 
-  // Before a new round, once there is something to show
-  let standings = $derived(lobby.solo?.stage === 'ready' && session.contestants.some((p) => p.score > 0))
+  // Before a new round, once there is something to show. Only for players: a managing host
+  // has the ranking beside the stage
+  let standings = $derived(session.me?.playing && lobby.solo?.stage === 'ready' && session.contestants.some((p) => p.score > 0))
 </script>
 
 <GameLayout>
@@ -38,9 +39,8 @@
     {/if}
   {/snippet}
 
-  <!-- Over the middle of the screen for players. A managing host has the stage, except while
-       the standings are up -->
-  {#if player && !live && (session.me?.playing || standings)}
+  <!-- Over the middle of the screen for players. A managing host has the stage instead -->
+  {#if player && !live && session.me?.playing}
     <div class={['announce', !standings && 'floating']}>
       <div class="turn" role="status">
         <ColorBadge color={session.colorOf(player.color)} />
