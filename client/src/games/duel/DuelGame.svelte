@@ -5,7 +5,6 @@
   import GameLayout from '../common/GameLayout.svelte'
   import ScoreChip from '../common/ScoreChip.svelte'
   import Scoreboard from '../common/Scoreboard.svelte'
-  import Standings from '../common/Standings.svelte'
   import { Taps } from '../common/taps.svelte'
   import DuelArena from './DuelArena.svelte'
   import DuelCard from './DuelCard.svelte'
@@ -13,10 +12,6 @@
   let { lobby }: { lobby: Lobby } = $props()
 
   const taps = new Taps(() => session.me?.slots ?? [null, null])
-
-  // Before a new round, once there is something to show. Only for players: a managing host
-  // stays on the arena
-  let standings = $derived(session.me?.playing && lobby.duel?.stage === 'ready' && session.contestants.some((p) => p.score > 0))
 </script>
 
 <GameLayout>
@@ -35,14 +30,12 @@
 
   <!-- Over the middle of the screen. A managing host has the arena instead -->
   {#if lobby.duel && session.me?.playing && lobby.duel.stage !== 'live'}
-    <div class={['announce', !standings && 'floating']}>
+    <div class={['announce', 'floating']}>
       <DuelCard duel={lobby.duel} players={lobby.players} colors={lobby.colors} />
     </div>
   {/if}
 
-  {#if standings}
-    <Standings />
-  {:else if session.me?.playing}
+  {#if session.me?.playing}
     <Board {taps} colors={lobby.colors} />
   {:else if lobby.duel}
     <div class="host-view">
