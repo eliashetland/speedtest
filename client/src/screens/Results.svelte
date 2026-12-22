@@ -113,15 +113,30 @@
   }
 
   @media (orientation: landscape) and (min-width: 900px) and (min-height: 500px) {
+    /* Exactly the screen, so that only the list of players scrolls */
     main {
       width: min(100%, 70rem);
+      height: 100dvh;
+      min-height: 0;
     }
 
     .standings {
       display: flex;
+      flex: 1;
       justify-content: center;
       align-items: flex-end;
       gap: 4rem;
+      min-height: 0;
+    }
+
+    .standings > :global(.podium) {
+      align-self: flex-end;
+    }
+
+    .players {
+      align-self: stretch;
+      min-height: 0;
+      overflow-y: auto;
     }
 
     .standings > :global(*) {

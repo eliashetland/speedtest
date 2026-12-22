@@ -8,14 +8,16 @@
   import FuseBomb from './FuseBomb.svelte'
   import Lives from './Lives.svelte'
 
-  let { lobby }: { lobby: Lobby } = $props()
+  let { lobby, compact = false }: { lobby: Lobby; /** Fits in half a screen */ compact?: boolean } = $props()
 
   let bomb = $derived(lobby.bomb!)
   let ring = $state<HTMLElement>()
 
-  // Everyone keeps their place around the ring, also when they are out
+  // Only those still in, and the one who just went out until the bang is over
   let seats = $derived(
-    session.contestants.map((player, i, all) => {
+    session.contestants
+      .filter((p) => bomb.aliveIds.includes(p.id) || (bomb.stage === 'out' && bomb.outId === p.id))
+      .map((player, i, all) => {
       const angle = (i / all.length) * 2 * Math.PI - Math.PI / 2
       return { player, x: 50 + 40 * Math.cos(angle), y: 50 + 38 * Math.sin(angle) }
     }),
@@ -30,7 +32,7 @@
   }
 </script>
 
-<div class={['ring', blown && 'quake']} bind:this={ring}>
+<div class={['ring', compact && 'compact', blown && 'quake']} bind:this={ring}>
   {#each seats as { player, x, y } (player.id)}
     <div
       class={['seat', !bomb.aliveIds.includes(player.id) && 'out', player.id === bomb.holderId && 'hot']}
@@ -50,13 +52,11 @@
     {/key}
   {/if}
 
-  <p class="centre" role="status">
-    {#if blown}
+  {#if blown}
+    <p class="centre" role="status">
       <strong>{blown.player.name} {bomb.aliveIds.includes(blown.player.id) ? 'lost a life!' : 'is out!'}</strong>
-    {:else}
-      <strong>Round {bomb.round}</strong>
-    {/if}
-  </p>
+    </p>
+  {/if}
 
   {#if bomb.stage === 'live' && holding}
     <!-- Slides to the new holder, hopping and spinning on the way -->
@@ -95,9 +95,17 @@
       opacity 0.3s;
   }
 
+  /* Sized rather than scaled, so that the icon stays sharp */
   .badge {
-    scale: 2;
-    margin: 0.875rem;
+    --badge-size: 3.5rem;
+    margin: 0.5rem;
+    transition: margin 0.2s;
+  }
+
+  .badge :global(.badge) {
+    transition:
+      width 0.2s,
+      height 0.2s;
   }
 
   .who {
@@ -108,12 +116,61 @@
     font-weight: 700;
   }
 
-  .hot {
-    scale: 1.25;
+  .hot .badge {
+    --badge-size: 4.5rem;
+    margin: 0;
   }
 
   .out {
     opacity: 0.25;
+  }
+
+  /* In half a screen: just the colors, with the name only on whoever holds the bomb */
+  .compact {
+    position: absolute;
+    inset: 0;
+    --size: min(4.5rem, 14vw, 9dvh);
+  }
+
+  .compact .seat {
+    gap: 0.1rem;
+  }
+
+  .compact .badge {
+    --badge-size: 2.1rem;
+    margin: 0.25rem;
+  }
+
+  .compact.ring .hot .badge {
+    --badge-size: 2.6rem;
+    margin: 0;
+  }
+
+  .compact .who {
+    display: none;
+    max-width: 6rem;
+    font-size: 0.8rem;
+  }
+
+  .compact .hot .who {
+    display: block;
+  }
+
+  .compact .seat :global(.lives) {
+    font-size: 0.7rem;
+  }
+
+  .compact .centre {
+    font-size: 1rem;
+  }
+
+  .compact .ripple {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .compact .bomb {
+    margin: -1rem 0 0 1.25rem;
   }
 
   /* The one holding it trembles in a red ring */
@@ -232,8 +289,13 @@
     }
 
     .badge {
-      scale: 3.5;
-      margin: 2.25rem;
+      --badge-size: 6rem;
+      margin: 1rem;
+    }
+
+    .hot .badge {
+      --badge-size: 7.5rem;
+      margin: 0.25rem;
     }
 
     .who {

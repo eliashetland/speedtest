@@ -9,10 +9,10 @@
 </script>
 
 <div class={['targets', players.length > 4 && 'many']}>
-  {#each players as player (player.id)}
+  {#each players as player, i (player.id)}
     {const color = $derived(session.colorOf(player.color))}
     {#if color}
-      <button style:background={color.hex} style:color={ink(color.id)} onpointerdown={() => onpick(player.id)}>
+      <button style:background={color.hex} style:color={ink(color.id)} style:animation-delay="{i * 60}ms" onpointerdown={() => onpick(player.id)}>
         <ColorIcon id={color.id} size={players.length > 4 ? 28 : 48} />
         <span>{player.name}</span>
       </button>
@@ -46,6 +46,24 @@
     border-radius: 1rem;
     font-weight: 700;
     touch-action: none;
+    animation: pop 0.3s backwards cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  button:active {
+    scale: 0.94;
+  }
+
+  @keyframes pop {
+    from {
+      scale: 0.4;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      animation: none;
+    }
   }
 
   span {

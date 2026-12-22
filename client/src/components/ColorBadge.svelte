@@ -22,8 +22,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: var(--badge-size, 1.75rem);
+    height: var(--badge-size, 1.75rem);
     border-radius: 50%;
   }
 
