@@ -1,6 +1,8 @@
 <!-- The waiting room on a big screen, for the host: how to join, who is in, and what to play,
      side by side -->
 <script lang="ts">
+  import Check from '@lucide/svelte/icons/check'
+  import Copy from '@lucide/svelte/icons/copy'
   import Zap from '@lucide/svelte/icons/zap'
   import { toDataURL } from 'qrcode'
   import type { Lobby } from '../../../shared/events.ts'
@@ -19,6 +21,20 @@
 
   let picking = $state(false)
   let link = $derived(roomLink(lobby.code))
+
+  // Shows for a moment that the link is on the clipboard
+  let copied = $state(false)
+  let timer: ReturnType<typeof setTimeout>
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link)
+    } catch {
+      return
+    }
+    copied = true
+    clearTimeout(timer)
+    timer = setTimeout(() => (copied = false), 1800)
+  }
 </script>
 
 <main class="board">
@@ -33,7 +49,13 @@
     {#await toDataURL(link, { width: 960, margin: 2 }) then src}
       <img {src} alt="QR code for joining this room" />
     {/await}
-    <p class="muted">or open <strong>{pageAddress(link)}</strong> and type</p>
+    <p class="muted">or open</p>
+    <button type="button" class={['address', copied && 'copied']} onclick={copy} aria-label="Copy the link to this room">
+      <strong>{pageAddress(link)}</strong>
+      {#if copied}<Check size={20} aria-hidden="true" />{:else}<Copy size={20} aria-hidden="true" />{/if}
+      <span class="note" role="status">{copied ? 'Copied' : ''}</span>
+    </button>
+    <p class="muted">and type</p>
     <h2 class="code">{lobby.code}</h2>
     <p class="count"><strong>{session.contestants.length}</strong> {session.contestants.length === 1 ? 'player' : 'players'} in</p>
   </section>
@@ -106,6 +128,29 @@
     width: min(100%, 48dvh);
     aspect-ratio: 1;
     border-radius: 1.5rem;
+  }
+
+  .address {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.9rem;
+    border: 2px dashed var(--line);
+    border-radius: 0.75rem;
+    background: transparent;
+    transition:
+      border-color 0.2s,
+      color 0.2s;
+  }
+
+  .address:hover {
+    border-color: var(--muted);
+  }
+
+  .copied {
+    border-style: solid;
+    border-color: #2ee66b;
+    color: #2ee66b;
   }
 
   .join .code {

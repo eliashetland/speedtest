@@ -31,7 +31,7 @@ export function createRoom(hostId: string) {
     phase: 'lobby',
     intro: null,
     listed: false,
-    bombMode: 'order',
+    bombMode: 'targeted',
     settings: null,
     endsAt: 0,
     placedAt: new Map(),
