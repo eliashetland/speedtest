@@ -16,8 +16,8 @@ export const MIN_PLAYERS: Record<GameType, number> = {
 }
 export const DURATIONS: Duration[] = [15, 30, 60] // seconds, for Chaos and Solo
 
-/** In Solo, the chance that the one mine is out each time the icon moves */
-export const MINE_CHANCE = 0.7
+/** In Solo, the most bombs the host can ask for */
+export const MAX_MINES = 20
 
 export const BOMB_MODES: BombMode[] = ['order', 'targeted']
 export const GAME_TYPES: GameType[] = ['chaos', 'duel', 'last-standing', 'bomb', 'reflex', 'solo']

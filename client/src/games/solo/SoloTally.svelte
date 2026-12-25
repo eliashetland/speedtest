@@ -11,7 +11,7 @@
   let counts = $derived([
     { label: 'Correct', icon: Check, count: tally.hits },
     { label: 'Misses', icon: X, count: tally.misses },
-    ...(mines ? [{ label: 'Mines', icon: optionIcons.mines, count: tally.mines }] : []),
+    ...(mines ? [{ label: 'Bombs', icon: optionIcons.mines, count: tally.mines }] : []),
   ])
 </script>
 

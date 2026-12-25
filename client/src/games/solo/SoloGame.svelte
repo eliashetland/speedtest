@@ -33,7 +33,7 @@
       {#if session.me?.playing}
         <strong class="time">{countdown.seconds}</strong>
         <ScoreChip color={session.colorOf(player.color)} name={player.name} score={taps.soloScore(player)} rolling />
-        <SoloTally tally={player.tally} mines={lobby.settings?.mines ?? false} />
+        <SoloTally tally={player.tally} mines={!!lobby.settings?.mines} />
       {/if}
       <span class="muted">{lobby.solo.number}/{lobby.solo.total}</span>
     {/if}
@@ -53,7 +53,7 @@
   {#if standings}
     <Standings />
   {:else if session.me?.playing}
-    <Board {taps} colors={lobby.colors} />
+    <Board {taps} colors={lobby.colors} mineColor={session.colorOf(lobby.solo?.mineColor ?? null)} />
   {:else}
     <div class="host-view">
       {#if player}

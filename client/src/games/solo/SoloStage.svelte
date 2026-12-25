@@ -81,7 +81,7 @@
   </div>
 
   {#if live}
-    <SoloTally tally={player.tally} mines={session.lobby?.settings?.mines ?? false} />
+    <SoloTally tally={player.tally} mines={!!session.lobby?.settings?.mines} />
     <div class="clock">
       <div class="bar">
         {#if duration}<div style:width="{Math.min(100, (seconds / duration) * 100)}%"></div>{/if}

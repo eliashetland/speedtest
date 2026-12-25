@@ -1,6 +1,5 @@
 // Your two slots: what they show, and what happens when you tap one.
 // A tap shows its effect right away, without waiting for the server.
-import confetti from 'canvas-confetti'
 import type { ColorId, Player, Slot, SlotIndex } from '../../../../shared/events.ts'
 import { socket } from '../../lib/socket'
 import { shatter, type Shard } from './shatter'
@@ -13,27 +12,13 @@ interface Burst {
   shards: Shard[]
 }
 
-// A little blast under the finger that hit a mine
-function explode(x: number, y: number) {
-  confetti({
-    origin: { x: x / window.innerWidth, y: y / window.innerHeight },
-    particleCount: 50,
-    spread: 360,
-    startVelocity: 22,
-    ticks: 45,
-    scalar: 0.9,
-    shapes: ['circle'],
-    colors: ['#ff3b30', '#fb8c00', '#fdd835', '#888'],
-    disableForReducedMotion: true,
-  })
-  navigator.vibrate?.([120, 40, 60])
-}
-
 export type Slots = Player['slots']
 
 // Create this while a component is being set up, since it uses effects
 export class Taps {
   bursts = $state<[Burst | null, Burst | null]>([null, null])
+  /** Where a bomb was just hit, as parts of the screen */
+  blast = $state<{ id: number; x: number; y: number } | null>(null)
   #slots: () => Slots
   #burstId = 0
   /** When each slot's color appeared on this screen */
@@ -114,6 +99,9 @@ export class Taps {
     const since = this.#shownAt[slot]
     socket.emit('game:press', slot, color, since === null ? null : Math.max(0, event.timeStamp - since))
     if (color !== 'mine') return void navigator.vibrate?.(15)
-    explode(event.clientX, event.clientY)
+    const blast = { id: this.#burstId, x: event.clientX / window.innerWidth, y: event.clientY / window.innerHeight }
+    this.blast = blast
+    // Gone once it is over, so it doesn't go off again when the board comes back
+    setTimeout(() => this.blast?.id === blast.id && (this.blast = null), 2000)
   }
 }

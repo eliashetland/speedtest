@@ -60,7 +60,7 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
     icon: User,
     rules: [
       'One player at a time. Chase your color across the phones.',
-      'Color +1, empty space −1, mine −2.',
+      'Color +1, empty space −1, bomb −2.',
       'Highest score wins.',
     ],
   },

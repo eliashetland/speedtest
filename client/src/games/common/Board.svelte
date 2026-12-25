@@ -2,11 +2,13 @@
 <script lang="ts">
   import Bomb from '@lucide/svelte/icons/bomb'
   import type { Color, Slot } from '../../../../shared/events.ts'
+  import Explosion from '../bomb/Explosion.svelte'
   import ColorIcon from '../../components/ColorIcon.svelte'
   import { ink } from '../../lib/ink'
   import type { Taps } from './taps.svelte'
 
-  let { taps, colors }: { taps: Taps; colors: Color[] } = $props()
+  /** Without a `mineColor` the bombs are the ordinary red ones */
+  let { taps, colors, mineColor }: { taps: Taps; colors: Color[]; mineColor?: Color } = $props()
 
   const MINE_RED = '#ff453a'
   const find = (id: Slot) => colors.find((c) => c.id === id)
@@ -16,10 +18,10 @@
   {const shown = $derived(find(taps.visible(slot)))}
   {const mine = $derived(taps.visible(slot) === 'mine')}
   <button
-    class={['slot', mine && 'mine']}
-    aria-label={mine ? 'Mine' : (shown?.name ?? 'Empty')}
-    style:background={shown?.hex}
-    style:color={shown && ink(shown.id)}
+    class={['slot', mine && !mineColor && 'mine']}
+    aria-label={mine ? 'Bomb' : (shown?.name ?? 'Empty')}
+    style:background={mine ? mineColor?.hex : shown?.hex}
+    style:color={mine ? mineColor && ink(mineColor.id) : shown && ink(shown.id)}
     onpointerdown={(e) => taps.press(slot, e)}
   >
     {#if shown}
@@ -32,7 +34,7 @@
         <span class="shards" aria-hidden="true">
           {#each taps.bursts[slot].shards as shard, i (i)}
             <span
-              style:background="color-mix(in srgb, {find(taps.bursts[slot].color)?.hex ?? MINE_RED}, {shard.shade > 1 ? '#fff' : '#000'} {Math.abs(shard.shade - 1) * 70}%)"
+              style:background="color-mix(in srgb, {find(taps.bursts[slot].color)?.hex ?? mineColor?.hex ?? MINE_RED}, {shard.shade > 1 ? '#fff' : '#000'} {Math.abs(shard.shade - 1) * 70}%)"
               style:clip-path={shard.clip}
               style:transform-origin={shard.origin}
               style:--x="{shard.x}%"
@@ -45,6 +47,12 @@
     {/if}
   </button>
 {/each}
+
+{#if taps.blast}
+  {#key taps.blast.id}
+    <Explosion x={taps.blast.x} y={taps.blast.y} />
+  {/key}
+{/if}
 
 <style>
   .slot {

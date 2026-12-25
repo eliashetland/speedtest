@@ -14,7 +14,7 @@
         [optionIcons.lives, 'Lives', settings?.lives ?? 1],
       ] as const
     if (!settings) return []
-    const { duration, duels, rounds, mines, secret } = settings
+    const { duration, duels, rounds, mines, mineColored, secret } = settings
     return {
       chaos: [
         [optionIcons.teams, 'Teams', lobby.teams ? lobby.teamColors.length : 'Off'],
@@ -25,9 +25,10 @@
         [optionIcons.secret, 'Duellists', secret ? 'Secret' : 'Announced'],
       ] as const,
       solo: [
-        [optionIcons.mines, 'Mines', mines ? 'On' : 'Off'],
-        [optionIcons.turn, 'Time per player', `${duration}s`],
-      ] as const,
+        [optionIcons.mines, 'Bombs', mines || 'Off'] as const,
+        ...(mines ? [[optionIcons.color, 'Bomb color', mineColored ? "Player's" : 'Red'] as const] : []),
+        [optionIcons.turn, 'Time per player', `${duration}s`] as const,
+      ],
       reflex: [[optionIcons.rounds, 'Rounds', rounds]] as const,
       'last-standing': [],
     }[gameType]

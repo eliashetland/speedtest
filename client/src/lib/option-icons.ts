@@ -2,6 +2,7 @@
 import BombIcon from '@lucide/svelte/icons/bomb'
 import Clock from '@lucide/svelte/icons/clock'
 import EyeOff from '@lucide/svelte/icons/eye-off'
+import Palette from '@lucide/svelte/icons/palette'
 import Heart from '@lucide/svelte/icons/heart'
 import Repeat from '@lucide/svelte/icons/repeat'
 import Send from '@lucide/svelte/icons/send'
@@ -15,6 +16,7 @@ export const optionIcons = {
   turn: Clock,
   mines: BombIcon,
   duels: Swords,
+  color: Palette,
   secret: EyeOff,
   rounds: Repeat,
   passing: Send,

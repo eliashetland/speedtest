@@ -1,6 +1,6 @@
 // Solo: one player at a time has the whole board, every phone, to tap their own color
 import type { ColorId, Player, SlotIndex, Solo, Tap } from '../../../../shared/events.ts'
-import { DURATIONS, MINE_CHANCE } from '../../config.ts'
+import { DURATIONS, MAX_MINES } from '../../config.ts'
 import { io } from '../../io.ts'
 import { active, broadcast, type Room } from '../../rooms.ts'
 import { clearBoard, finish, type Position } from '../board.ts'
@@ -12,13 +12,14 @@ export interface SoloState {
   current: Solo | null
   queue: string[] // player ids still to play
   seconds: number
-  mines: boolean
+  mines: number
+  mineColored: boolean
 }
 
 const turnPlayer = (room: Room) => room.players.get(room.solo!.current!.playerId)!
 
-// Puts the player's color on a random half of any phone, and maybe the mine on another.
-// Without mines the color never lands where it just was
+// Puts the player's color on a random half of any phone, and the mines on others, as many as
+// there is room for. Without mines the color never lands where it just was
 function deal(room: Room, from?: Position): Tap['changes'] {
   const { mines } = room.solo!
   const color = turnPlayer(room).color!
@@ -35,14 +36,14 @@ function deal(room: Room, from?: Position): Tap['changes'] {
     player.slots[slot] = thing
     changes.push({ playerId: player.id, slot, color: thing })
   }
-  const open = mines || !from ? all : all.filter((p) => p.player !== from.player || p.slot !== from.slot)
+  const open = mines > 0 || !from ? all : all.filter((p) => p.player !== from.player || p.slot !== from.slot)
   const target = open[Math.floor(Math.random() * open.length)]!
   fill(target, color)
   room.placedAt.set(color, Date.now())
 
-  if (mines && Math.random() < MINE_CHANCE) {
-    const rest = all.filter((p) => p.player !== target.player || p.slot !== target.slot)
-    fill(rest[Math.floor(Math.random() * rest.length)]!, 'mine')
+  const rest = all.filter((p) => p.player !== target.player || p.slot !== target.slot)
+  for (let i = 0; i < mines && rest.length; i++) {
+    fill(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]!, 'mine')
   }
   return changes
 }
@@ -62,7 +63,7 @@ function nextTurn(room: Room) {
     return broadcast(room)
   }
   const number = (state.current?.number ?? 0) + 1
-  const current: Solo = { number, total: number + state.queue.length, playerId, stage: 'ready' }
+  const current: Solo = { number, total: number + state.queue.length, playerId, stage: 'ready', mineColor: state.mineColored ? room.players.get(playerId)!.color : null }
   state.current = current
   clearBoard(room)
   room.endsAt = Date.now() + READY_MS
@@ -90,12 +91,13 @@ export function penalize(room: Room, phone: Player, slot: SlotIndex) {
 }
 
 export const solo: Game = {
-  check({ duration }) {
-    return DURATIONS.includes(duration) ? null : 'Unknown game length'
+  check({ duration, mines }) {
+    if (!DURATIONS.includes(duration)) return 'Unknown game length'
+    return Number.isInteger(mines) && mines >= 0 && mines <= MAX_MINES ? null : 'Unknown number of bombs'
   },
 
-  start(room, { duration, mines }) {
-    room.solo = { current: null, queue: active(room).map((p) => p.id), seconds: duration, mines: mines === true }
+  start(room, { duration, mines, mineColored }) {
+    room.solo = { current: null, queue: active(room).map((p) => p.id), seconds: duration, mines, mineColored: mineColored === true }
     nextTurn(room)
   },
 

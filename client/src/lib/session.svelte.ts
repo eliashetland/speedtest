@@ -2,7 +2,7 @@
 import { flushSync } from 'svelte'
 import type { BombMode, Color, ColorId, Duration, Lives, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
-import { MAX_DUELS } from './options'
+import { MAX_DUELS, MAX_MINES } from './options'
 import { roomFromLink } from './room-link'
 import { loadColor, loadName, saveColor, saveName } from './preferences'
 import { socket } from './socket'
@@ -34,7 +34,8 @@ class Session {
   duration = $state<Duration>(15)
   rounds = $state<ReflexRounds>(5)
   /** Solo only */
-  mines = $state(false)
+  chosenMines = $state(0)
+  mineColored = $state(false)
   /** Bomb only */
   lives = $state<Lives>(1)
   /** Duel only */
@@ -46,6 +47,10 @@ class Session {
   isHost = $derived(this.lobby?.hostId === socket.id)
   /** The players taking part, which leaves out a host who only manages */
   contestants = $derived(this.lobby?.players.filter((p) => p.playing) ?? [])
+
+  // One half of one screen is left for the color
+  maxMines = $derived(Math.max(0, Math.min(MAX_MINES, this.contestants.length * 2 - 1)))
+  mines = $derived(Math.min(this.chosenMines, this.maxMines))
 
   // With an odd number of players, only even numbers of duels add up
   duelStep = $derived(this.contestants.length % 2 ? 2 : 1)
@@ -135,9 +140,9 @@ class Session {
 
   /** Sends the host's choices on, for the others to see */
   shareSettings() {
-    const { duration, duels, rounds, mines, lives, secret } = this
+    const { duration, duels, rounds, mines, mineColored, lives, secret } = this
     // Sent in the background, so a refusal is no news to the host: the game may just have started
-    socket.emit('lobby:settings', { duration, duels, rounds, mines, lives, secret }, () => {})
+    socket.emit('lobby:settings', { duration, duels, rounds, mines, mineColored, lives, secret }, () => {})
   }
 
   setTeamCount(count: number) {
@@ -173,7 +178,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines, lives: this.lives, secret: this.secret }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines, mineColored: this.mineColored, lives: this.lives, secret: this.secret }, this.reply)
   }
 
   end() {

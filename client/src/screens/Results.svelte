@@ -59,7 +59,7 @@
             <span class="rank">{ranked.filter((p) => byRank(p, player) < 0).length + 1}</span>
             <ColorBadge color={session.colorOf(player.color)} />
             <span class="name">{player.name}{session.isMe(player.id) ? ' (you)' : ''}</span>
-            {#if solo}<SoloTally tally={player.tally} mines={lobby.settings?.mines ?? false} />{/if}
+            {#if solo}<SoloTally tally={player.tally} mines={!!lobby.settings?.mines} />{/if}
             {#if scores}
               <TiebreakPoints {player} players={ranked} />
               <strong class="score">{player.score}</strong>

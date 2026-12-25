@@ -54,6 +54,8 @@ export interface Solo {
   playerId: string
   /** The name is shown, then they play */
   stage: 'ready' | 'live'
+  /** What color the bombs are this turn. Null for the ordinary red ones */
+  mineColor: ColorId | null
 }
 
 /** What is shown between pressing start and the game: its rules, then where to put the
@@ -101,7 +103,7 @@ export interface Player {
 }
 
 /** The host's choices for the next game, shown to everyone in the lobby */
-export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines' | 'lives' | 'secret'>
+export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines' | 'mineColored' | 'lives' | 'secret'>
 
 export interface StartOptions {
   /** Chaos: length of the game in seconds. Solo: length of each turn */
@@ -110,8 +112,10 @@ export interface StartOptions {
   duels: number
   /** Duel: don't announce who is up */
   secret: boolean
-  /** Solo: add a mine that costs points */
-  mines: boolean
+  /** Solo: how many bombs that cost points are out at once. 0 for none */
+  mines: number
+  /** Solo: bombs have the color of whoever is playing, instead of red */
+  mineColored: boolean
   /** Reflex: how many rounds */
   rounds: ReflexRounds
   /** Bomb: lives each */
