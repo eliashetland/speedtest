@@ -1,5 +1,5 @@
 // Everything that happens before a game starts
-import { BOMB_MODES, COLORS, BOMB_LIVES, DURATIONS, GAME_TYPES, MAX_MINES, MAX_TEAMS } from '../config.ts'
+import { BOMB_MODES, COLORS, BOMB_LIVES, DURATIONS, GAME_TYPES, MAX_MINES, MAX_TEAMS, MAX_WANTED_ROUNDS, WANTED_GOALS, WANTED_LEVELS, WANTED_MODES } from '../config.ts'
 import { io, type GameSocket } from '../io.ts'
 import { createRoom, enter, leave } from '../membership.ts'
 import { openRooms, WATCHERS } from '../open-rooms.ts'
@@ -111,15 +111,15 @@ export function lobbyHandlers(socket: GameSocket) {
 
   socket.on('lobby:settings', (settings, reply) => {
     if (typeof reply !== 'function') return
-    const { duration, duels, rounds, mines, mineColored, lives, secret } = settings ?? {}
+    const { duration, duels, rounds, mines, mineColored, lives, secret, wantedMode, wantedLevel, wantedGoal, wantedRounds } = settings ?? {}
     const valid =
-      DURATIONS.includes(duration) && Number.isInteger(duels) && duels >= 1 && duels <= 30 && [3, 5, 10].includes(rounds) && Number.isInteger(mines) && mines >= 0 && mines <= MAX_MINES && typeof mineColored === 'boolean' && BOMB_LIVES.includes(lives) && typeof secret === 'boolean'
+      DURATIONS.includes(duration) && Number.isInteger(duels) && duels >= 1 && duels <= 30 && [3, 5, 10].includes(rounds) && Number.isInteger(mines) && mines >= 0 && mines <= MAX_MINES && typeof mineColored === 'boolean' && BOMB_LIVES.includes(lives) && typeof secret === 'boolean' && WANTED_MODES.includes(wantedMode) && WANTED_LEVELS.includes(wantedLevel) && WANTED_GOALS.includes(wantedGoal) && Number.isInteger(wantedRounds) && wantedRounds >= 1 && wantedRounds <= MAX_WANTED_ROUNDS
     if (!valid) return reply({ ok: false, error: 'Invalid request' })
     const found = asHost(socket, reply, 'Only the host can change this')
     if (!found) return
     const { room } = found
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
-    room.settings = { duration, duels, rounds, mines, mineColored, lives, secret }
+    room.settings = { duration, duels, rounds, mines, mineColored, lives, secret, wantedMode, wantedLevel, wantedGoal, wantedRounds }
     reply({ ok: true })
     broadcast(room)
   })

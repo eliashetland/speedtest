@@ -12,6 +12,7 @@ server/src/
   games/duel/       Duel rules, and who meets whom
   games/last-standing/  Last Man Standing rules
   games/bomb/       Bomb rules
+  games/wanted/     Wanted rules
   games/reflex/     Reflex rules
   games/solo/       Solo rules: turns and mines
   games/board.ts    the colored slots on the screens
@@ -28,6 +29,7 @@ client/src/
   games/duel/       Duel screen and settings
   games/last-standing/  Last Man Standing screen
   games/bomb/       Bomb screen and settings
+  games/wanted/     Wanted screen, moving crowd and settings
   games/reflex/     Reflex screen and settings
   games/solo/       Solo screen and settings
   games/common/     what the games share: the tap slots, shatter effect, scoreboard

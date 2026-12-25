@@ -4,7 +4,10 @@
   import { fade } from 'svelte/transition'
   import type { Lobby } from '../../../shared/events.ts'
   import { gameInfo } from '../lib/game-info'
+  import PhoneRow from '../components/PhoneRow.svelte'
   import { slideMs } from '../lib/motion'
+  import { session } from '../lib/session.svelte'
+  import { socket } from '../lib/socket'
   import { Countdown } from './common/countdown.svelte'
   import GameLayout from './common/GameLayout.svelte'
   import { forgetStandings } from './common/Standings.svelte'
@@ -16,6 +19,8 @@
 
   let game = $derived(gameInfo[lobby.gameType])
   let Icon = $derived(game.icon)
+  // Where my phone goes in a row of them, for Wanted
+  let me = $derived(session.contestants.findIndex((p) => session.isMe(p.id)))
 </script>
 
 <GameLayout>
@@ -36,7 +41,20 @@
             <Smartphone size={56} />
             <Smartphone size={56} />
           </div>
-          <h2>Place the phones scattered on the table</h2>
+          {#if lobby.gameType === 'wanted'}
+            <h2>Lay the phones side by side</h2>
+            {#if me >= 0}
+              <PhoneRow count={session.contestants.length} current={me} />
+              <p>Yours is the filled one, counting from the left</p>
+            {/if}
+          {:else}
+            <h2>Place the phones scattered on the table</h2>
+          {/if}
+          {#if me >= 0 && !lobby.placed.includes(session.me!.id)}
+            <button class="btn primary ready" disabled={!session.connected} onclick={() => socket.emit('intro:ready')}>Ready</button>
+          {:else}
+            <p class="muted" role="status">Waiting for everyone… {lobby.placed.length}/{session.contestants.length} ready</p>
+          {/if}
         {:else}
           <strong class="number" role="timer">{Math.min(3, countdown.seconds || 1)}</strong>
         {/if}
@@ -63,6 +81,11 @@
     padding: 1rem;
     font-size: 1.125rem;
     line-height: 1.45;
+  }
+
+  .ready {
+    justify-content: center;
+    width: min(100%, 18rem);
   }
 
   .scattered {

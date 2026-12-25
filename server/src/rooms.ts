@@ -6,6 +6,7 @@ import type { BombState } from './games/bomb/bomb.ts'
 import { arrangeTeams, emptyTeam, unevenTeams } from './games/chaos/teams.ts'
 import type { DuelState } from './games/duel/duel.ts'
 import type { SoloState } from './games/solo/solo.ts'
+import type { WantedState } from './games/wanted/wanted.ts'
 import { io, type GameSocket } from './io.ts'
 import { announceOpenRooms } from './open-rooms.ts'
 
@@ -22,6 +23,9 @@ export interface Room {
   perColor: number
   phase: Phase
   intro: IntroStage | null
+  /** Who has their phone in place, and what to do once everyone has */
+  placed: Set<string>
+  afterPlaced?: () => void
   bombMode: BombMode
   /** Only for showing: a game starts with what is sent along with game:start */
   settings: Settings | null
@@ -38,6 +42,7 @@ export interface Room {
   bomb: BombState | null
   reflex: Reflex | null
   solo: SoloState | null
+  wanted: WantedState | null
 }
 
 export const rooms = new Map<string, Room>()
@@ -86,11 +91,13 @@ export function broadcast(room: Room) {
     teams: teamsOn(room),
     phase,
     intro: room.intro,
+    placed: [...room.placed],
     duel: room.duel.current,
     survival: room.survival,
     bomb: room.bomb?.current ?? null,
     reflex: room.reflex,
     solo: room.solo?.current ?? null,
+    wanted: room.wanted?.current ?? null,
     timeLeft: phase === 'playing' || phase === 'intro' ? Math.max(0, room.endsAt - Date.now()) : 0,
     players,
     colors: COLORS,

@@ -2,7 +2,7 @@ export type ColorId =
   | 'red' | 'blue' | 'yellow' | 'green' | 'purple' | 'orange' | 'pink' | 'cyan'
   | 'lime' | 'brown' | 'white' | 'gray' | 'navy' | 'maroon' | 'teal' | 'lavender'
 
-export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb' | 'reflex' | 'solo'
+export type GameType = 'chaos' | 'duel' | 'last-standing' | 'bomb' | 'reflex' | 'solo' | 'wanted'
 
 export type ReflexRounds = 3 | 5 | 10
 
@@ -46,6 +46,43 @@ export interface Duel {
   winnerMs: number | null
   /** Who is up is not shown until one of them has won */
   secret: boolean
+}
+
+/** Wanted: take turns with all phones as one field, or everyone searching at the same time */
+export type WantedMode = 'turns' | 'race'
+
+/** Wanted: hard has a thicker crowd that overlaps and wanders */
+export type WantedLevel = 'easy' | 'hard'
+
+/** Wanted: find as many as you can, or be the fastest to find one */
+export type WantedGoal = 'points' | 'time'
+
+export interface Wanted {
+  mode: WantedMode
+  goal: WantedGoal
+  level: WantedLevel
+  /** The turn or round, and how many there are */
+  number: number
+  total: number
+  /** Who is wanted is shown, then they search, and when all at once the times are shown */
+  stage: 'ready' | 'live' | 'result'
+  /** Take turns: whose turn it is */
+  playerId: string | null
+  /** The one icon to find */
+  target: ColorId
+  /** Decides how the crowd looks and moves */
+  seed: number
+  /** The time limit */
+  seconds: number
+  /** Take turns: how many have been found this turn */
+  finds: number
+  /** The phones taking part, from left to right */
+  phoneIds: string[]
+  /** All at once for points: how many each one has found. Their crowd is made by `seed` plus this */
+  found: Record<string, number>
+  /** For time: milliseconds each one took this round, and the points it gave */
+  times: Record<string, number>
+  points: Record<string, number>
 }
 
 export interface Solo {
@@ -103,7 +140,7 @@ export interface Player {
 }
 
 /** The host's choices for the next game, shown to everyone in the lobby */
-export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines' | 'mineColored' | 'lives' | 'secret'>
+export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines' | 'mineColored' | 'lives' | 'secret' | 'wantedMode' | 'wantedLevel' | 'wantedGoal' | 'wantedRounds'>
 
 export interface StartOptions {
   /** Chaos: length of the game in seconds. Solo: length of each turn */
@@ -116,6 +153,14 @@ export interface StartOptions {
   mines: number
   /** Solo: bombs have the color of whoever is playing, instead of red */
   mineColored: boolean
+  /** Wanted: how it is played */
+  wantedMode: WantedMode
+  /** Wanted: how hard the icon is to find */
+  wantedLevel: WantedLevel
+  /** Wanted: what counts */
+  wantedGoal: WantedGoal
+  /** Wanted: how many rounds, which on all phones is how many turns each player gets */
+  wantedRounds: number
   /** Reflex: how many rounds */
   rounds: ReflexRounds
   /** Bomb: lives each */
@@ -151,6 +196,8 @@ export interface Lobby {
   listed: boolean
   /** The current turn, when playing Solo */
   solo: Solo | null
+  /** The current turn or round, when playing Wanted */
+  wanted: Wanted | null
   /** Teams differ by more than one player, so the game can't start */
   unevenTeams: boolean
   /** Chaos in teams: players are divided into teams, and each team has a color */
@@ -171,6 +218,8 @@ export interface Lobby {
   phase: Phase
   /** Set while the phase is 'intro' */
   intro: IntroStage | null
+  /** Who has pressed ready, while the phones are being placed */
+  placed: string[]
   /** Milliseconds left of the game when this update was sent */
   timeLeft: number
   players: Player[]
@@ -235,6 +284,10 @@ export interface ClientToServerEvents {
   /** `pass` is the handover being answered. `targetId` is only used in targeted mode, where null
       is the bomb button, which blows up the holder */
   'bomb:pass': (pass: number, targetId: string | null) => void
+  /** My phone is in place */
+  'intro:ready': () => void
+  /** A tap on an icon in the crowd that `seed` made */
+  'wanted:tap': (seed: number, color: ColorId) => void
   /** `ms` is timed on the phone. Null means the screen wasn't green yet */
   'reflex:tap': (round: number, ms: number | null) => void
   /** Host only. Returns everyone to the lobby */

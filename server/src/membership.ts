@@ -5,6 +5,7 @@ import { finish } from './games/board.ts'
 import { newChaosState } from './games/chaos/highlights.ts'
 import { newDuelState } from './games/duel/duel.ts'
 import { games } from './games/index.ts'
+import { checkPlaced } from './games/intro.ts'
 import type { GameSocket } from './io.ts'
 import { announceOpenRooms } from './open-rooms.ts'
 import { active, broadcast, findRoom, rooms, type Room } from './rooms.ts'
@@ -30,6 +31,7 @@ export function createRoom(hostId: string) {
     perColor: 1,
     phase: 'lobby',
     intro: null,
+    placed: new Set(),
     listed: false,
     bombMode: 'targeted',
     settings: null,
@@ -41,6 +43,7 @@ export function createRoom(hostId: string) {
     bomb: null,
     reflex: null,
     solo: null,
+    wanted: null,
   }
   rooms.set(room.code, room)
   return room
@@ -80,4 +83,6 @@ export function leave(socket: GameSocket) {
     else games[room.gameType].playerLeft(room, player)
   }
   broadcast(room)
+  // They may have been the last one everyone was waiting for
+  checkPlaced(room)
 }

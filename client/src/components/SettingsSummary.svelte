@@ -1,7 +1,7 @@
 <!-- What the host has picked, for those who can't change it -->
 <script lang="ts">
   import { optionIcons } from '../lib/option-icons'
-  import { bombModes } from '../lib/options'
+  import { bombModes, wantedGoals, wantedLevels, wantedModes } from '../lib/options'
   import type { Lobby } from '../../../shared/events.ts'
 
   let { lobby }: { lobby: Lobby } = $props()
@@ -14,7 +14,7 @@
         [optionIcons.lives, 'Lives', settings?.lives ?? 1],
       ] as const
     if (!settings) return []
-    const { duration, duels, rounds, mines, mineColored, secret } = settings
+    const { duration, duels, rounds, mines, mineColored, secret, wantedMode, wantedLevel, wantedGoal, wantedRounds } = settings
     return {
       chaos: [
         [optionIcons.teams, 'Teams', lobby.teams ? lobby.teamColors.length : 'Off'],
@@ -30,6 +30,13 @@
         [optionIcons.turn, 'Time per player', `${duration}s`] as const,
       ],
       reflex: [[optionIcons.rounds, 'Rounds', rounds]] as const,
+      wanted: [
+        [optionIcons.board, 'Board', wantedModes[wantedMode]] as const,
+        [optionIcons.goal, 'What counts', wantedGoals[wantedGoal]] as const,
+        [optionIcons.level, 'Difficulty', wantedLevels[wantedLevel]] as const,
+        [optionIcons.turn, wantedGoal === 'time' ? 'Time limit' : wantedMode === 'turns' ? 'Time per player' : 'Game length', `${duration}s`] as const,
+        [optionIcons.rounds, 'Rounds per player', wantedRounds] as const,
+      ],
       'last-standing': [],
     }[gameType]
   })

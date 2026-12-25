@@ -8,6 +8,7 @@
   import DuelSettings from '../games/duel/DuelSettings.svelte'
   import ReflexSettings from '../games/reflex/ReflexSettings.svelte'
   import SoloSettings from '../games/solo/SoloSettings.svelte'
+  import WantedSettings from '../games/wanted/WantedSettings.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
 
@@ -33,6 +34,8 @@
     <SoloSettings />
   {:else if lobby.gameType === 'duel'}
     <DuelSettings />
+  {:else if lobby.gameType === 'wanted'}
+    <WantedSettings />
   {:else if lobby.gameType === 'reflex'}
     <ReflexSettings />
   {/if}

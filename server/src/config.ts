@@ -1,8 +1,8 @@
 // Settings you may want to tweak
-import type { BombMode, Color, Duration, GameType, Lives } from '../../shared/events.ts'
+import type { BombMode, Color, Duration, GameType, Lives, WantedGoal, WantedLevel, WantedMode } from '../../shared/events.ts'
 
 /** How long each step before a game is on screen */
-export const INTRO_MS = { rules: 6000, place: 4000, countdown: 3000 }
+export const INTRO_MS = { rules: 6000, countdown: 3000 }
 
 export const MAX_TEAMS = 8
 
@@ -13,6 +13,7 @@ export const MIN_PLAYERS: Record<GameType, number> = {
   bomb: 2,
   reflex: 2,
   solo: 1,
+  wanted: 1,
 }
 export const DURATIONS: Duration[] = [15, 30, 60] // seconds, for Chaos and Solo
 
@@ -20,7 +21,12 @@ export const DURATIONS: Duration[] = [15, 30, 60] // seconds, for Chaos and Solo
 export const MAX_MINES = 20
 
 export const BOMB_MODES: BombMode[] = ['order', 'targeted']
-export const GAME_TYPES: GameType[] = ['chaos', 'duel', 'last-standing', 'bomb', 'reflex', 'solo']
+export const GAME_TYPES: GameType[] = ['chaos', 'duel', 'last-standing', 'bomb', 'reflex', 'solo', 'wanted']
+export const WANTED_LEVELS: WantedLevel[] = ['easy', 'hard']
+/** In Wanted on all phones, the most rounds the host can ask for */
+export const MAX_WANTED_ROUNDS = 20
+export const WANTED_GOALS: WantedGoal[] = ['points', 'time']
+export const WANTED_MODES: WantedMode[] = ['turns', 'race']
 
 // One color per player, so this list also sets the maximum lobby size
 export const COLORS: Color[] = [

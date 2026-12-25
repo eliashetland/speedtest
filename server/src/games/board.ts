@@ -36,5 +36,6 @@ export function finish(room: Room) {
   room.bomb = null
   room.reflex = null
   room.solo = null
+  room.wanted = null
   clearBoard(room)
 }

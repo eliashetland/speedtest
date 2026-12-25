@@ -1,5 +1,6 @@
 // How each game is shown in the lobby: its name, icon and rules
 import BombIcon from '@lucide/svelte/icons/bomb'
+import Search from '@lucide/svelte/icons/search'
 import Shuffle from '@lucide/svelte/icons/shuffle'
 import Swords from '@lucide/svelte/icons/swords'
 import Timer from '@lucide/svelte/icons/timer'
@@ -62,6 +63,17 @@ export const gameInfo: Record<GameType, { name: string; icon: typeof User; rules
       'One player at a time. Chase your color across the phones.',
       'Color +1, empty space −1, bomb −2.',
       'Highest score wins.',
+    ],
+  },
+  wanted: {
+    name: 'Wanted',
+    icon: Search,
+    rules: [
+      'Find the wanted icon in the moving crowd. There is only one.',
+      'On hard the crowd is thicker, overlaps and wanders.',
+      'Search on your own phone, or take turns with all phones as one big board.',
+      'Points: find as many as you can. Each find +1, a wrong tap −1.',
+      'Time: the fastest to find it scores most.',
     ],
   },
 }

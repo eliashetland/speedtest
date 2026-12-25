@@ -1,6 +1,6 @@
 // The app's state, and everything it can ask the server to do
 import { flushSync } from 'svelte'
-import type { BombMode, Color, ColorId, Duration, Lives, GameType, Lobby, ReflexRounds, Result, Tap } from '../../../shared/events.ts'
+import type { BombMode, Color, ColorId, Duration, Lives, GameType, Lobby, ReflexRounds, Result, Tap, WantedGoal, WantedLevel, WantedMode } from '../../../shared/events.ts'
 import { goFullscreen } from './fullscreen'
 import { MAX_DUELS, MAX_MINES } from './options'
 import { roomFromLink } from './room-link'
@@ -38,6 +38,12 @@ class Session {
   mineColored = $state(false)
   /** Bomb only */
   lives = $state<Lives>(1)
+  /** Wanted only */
+  wantedMode = $state<WantedMode>('turns')
+  wantedLevel = $state<WantedLevel>('easy')
+  wantedGoal = $state<WantedGoal>('points')
+  /** Wanted on all phones */
+  wantedRounds = $state(1)
   /** Duel only */
   secret = $state(false)
   /** Unset means everyone meets every opponent twice */
@@ -140,9 +146,9 @@ class Session {
 
   /** Sends the host's choices on, for the others to see */
   shareSettings() {
-    const { duration, duels, rounds, mines, mineColored, lives, secret } = this
+    const { duration, duels, rounds, mines, mineColored, lives, secret, wantedMode, wantedLevel, wantedGoal, wantedRounds } = this
     // Sent in the background, so a refusal is no news to the host: the game may just have started
-    socket.emit('lobby:settings', { duration, duels, rounds, mines, mineColored, lives, secret }, () => {})
+    socket.emit('lobby:settings', { duration, duels, rounds, mines, mineColored, lives, secret, wantedMode, wantedLevel, wantedGoal, wantedRounds }, () => {})
   }
 
   setTeamCount(count: number) {
@@ -178,7 +184,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines, mineColored: this.mineColored, lives: this.lives, secret: this.secret }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines, mineColored: this.mineColored, lives: this.lives, secret: this.secret, wantedMode: this.wantedMode, wantedLevel: this.wantedLevel, wantedGoal: this.wantedGoal, wantedRounds: this.wantedRounds }, this.reply)
   }
 
   end() {

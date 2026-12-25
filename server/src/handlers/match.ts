@@ -2,8 +2,9 @@
 import { finish } from '../games/board.ts'
 import { passBomb } from '../games/bomb/bomb.ts'
 import { reflexTap } from '../games/reflex/reflex.ts'
+import { wantedTap } from '../games/wanted/wanted.ts'
 import { penalize } from '../games/solo/solo.ts'
-import { startIntro } from '../games/intro.ts'
+import { placed, startIntro } from '../games/intro.ts'
 import { games } from '../games/index.ts'
 import type { GameSocket } from '../io.ts'
 import { broadcast, findRoom, isReady } from '../rooms.ts'
@@ -61,6 +62,16 @@ export function matchHandlers(socket: GameSocket) {
   socket.on('reflex:tap', (round, ms) => {
     const found = findRoom(socket)
     if (found?.room.phase === 'playing') reflexTap(found.room, found.player, round, ms)
+  })
+
+  socket.on('intro:ready', () => {
+    const found = findRoom(socket)
+    if (found) placed(found.room, found.player)
+  })
+
+  socket.on('wanted:tap', (seed, color) => {
+    const found = findRoom(socket)
+    if (found?.room.phase === 'playing') wantedTap(found.room, found.player, seed, color)
   })
 
   // Host only: back to the lobby
