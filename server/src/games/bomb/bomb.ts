@@ -1,5 +1,5 @@
 // Bomb: pass it on before the hidden fuse runs out. Whoever holds it then loses a life, and
-// is out when there are none left.
+// is out when there are none left. In targeted mode, pressing the bomb button does the same.
 import type { Bomb, Player } from '../../../../shared/events.ts'
 import { BOMB_LIVES } from '../../config.ts'
 import { active, broadcast, type Room } from '../../rooms.ts'
@@ -73,10 +73,15 @@ export function passBomb(room: Room, player: Player, pass: number, targetId: unk
   const bomb = state.current
   if (bomb.stage !== 'live' || bomb.holderId !== player.id || bomb.passes !== pass) return
 
+  // In targeted mode no target is the bomb button, which sets it off in their hands
+  if (bomb.mode === 'targeted' && targetId === null) {
+    clearTimeout(room.timer)
+    return explode(room)
+  }
+
   let next: string | undefined
   const others = bomb.aliveIds.filter((id) => id !== player.id)
   if (bomb.mode === 'order') next = state.order[(state.order.indexOf(player.id) + 1) % state.order.length]
-  else if (targetId === null) next = others[Math.floor(Math.random() * others.length)]
   else next = others.find((id) => id === targetId)
   if (!next) return
 

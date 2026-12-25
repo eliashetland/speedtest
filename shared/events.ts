@@ -225,7 +225,7 @@ export interface ClientToServerEvents {
   /** A null color is a tap on an empty half. `ms` is the time from the color showing to the tap, or null if unknown */
   'game:press': (slot: SlotIndex, color: Slot, ms: number | null) => void
   /** `pass` is the handover being answered. `targetId` is only used in targeted mode, where null
-      means someone at random */
+      is the bomb button, which blows up the holder */
   'bomb:pass': (pass: number, targetId: string | null) => void
   /** `ms` is timed on the phone. Null means the screen wasn't green yet */
   'reflex:tap': (round: number, ms: number | null) => void

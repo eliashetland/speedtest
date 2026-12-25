@@ -1,5 +1,6 @@
 <script lang="ts">
   import BombIcon from '@lucide/svelte/icons/bomb'
+  import { onDestroy } from 'svelte'
   import type { Lobby } from '../../../../shared/events.ts'
   import ColorBadge from '../../components/ColorBadge.svelte'
   import { session } from '../../lib/session.svelte'
@@ -23,6 +24,20 @@
   $effect(() => {
     if (holding) navigator.vibrate?.([80, 40, 80])
   })
+
+  // Targeted mode: tapping without the bomb locks the buttons, so there is no use in spamming
+  const COOLDOWN_MS = 1000
+  let locked = $state(false)
+  let cooldown: ReturnType<typeof setTimeout> | undefined
+  onDestroy(() => clearTimeout(cooldown))
+
+  function pick(targetId: string | null) {
+    if (locked) return
+    if (holding) return pass(targetId)
+    locked = true
+    navigator.vibrate?.(200)
+    cooldown = setTimeout(() => (locked = false), COOLDOWN_MS)
+  }
 
   function pass(targetId: string | null) {
     answered = bomb.passes
@@ -48,18 +63,16 @@
     <BombStage {lobby} />
   {:else}
     <!-- Everyone sees the ring in the upper half, so a host needs no screen of their own. The
-         lower half is for whoever holds the bomb. In targeted mode it has the targets, and
-         tapping the bomb itself sends it to someone at random -->
+         lower half is for whoever holds the bomb. In targeted mode it always has the buttons,
+         scrambled on each pass, so they can't be aimed at ahead of time -->
     <div class="halves">
       <div class="stage"><BombStage {lobby} compact /></div>
-      {#if bomb.stage === 'live' && holding}
-        {#if bomb.mode === 'targeted'}
-          <Targets players={alive.filter((p) => !session.isMe(p.id))} onpick={pass} />
-        {:else}
-          <button class="half bomb" aria-label={bomb.mode === 'order' ? 'Pass the bomb' : 'Pass the bomb to someone at random'} onpointerdown={() => pass(null)}>
-            <BombIcon size="min(45vw, 20dvh)" />
-          </button>
-        {/if}
+      {#if bomb.mode === 'targeted'}
+        <Targets players={alive.filter((p) => !session.isMe(p.id))} passes={bomb.passes} {holding} {locked} cooldownMs={COOLDOWN_MS} onpick={pick} />
+      {:else if bomb.stage === 'live' && holding}
+        <button class="half bomb" aria-label="Pass the bomb" onpointerdown={() => pass(null)}>
+          <BombIcon size="min(45vw, 20dvh)" />
+        </button>
       {:else}
         <div class="half empty" role="status">
           {#if bomb.stage === 'live' && holder}
