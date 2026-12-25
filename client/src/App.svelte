@@ -5,6 +5,7 @@
   import GameScreen from './games/GameScreen.svelte'
   import { bigScreen } from './lib/big-screen'
   import { session } from './lib/session.svelte'
+  import { keepAwake } from './lib/wake-lock'
   import HostLobby from './screens/HostLobby.svelte'
   import Home from './screens/Home.svelte'
   import JoinRoom from './screens/JoinRoom.svelte'
@@ -12,6 +13,12 @@
   import Results from './screens/Results.svelte'
 
   onMount(() => session.listen())
+
+  // Screens stay on as long as you are in a room, also between rounds
+  let inRoom = $derived(session.lobby !== null)
+  $effect(() => {
+    if (inRoom) return keepAwake()
+  })
 </script>
 
 <!-- Ask before a reload or closed tab drops you out of a room -->
