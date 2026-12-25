@@ -44,6 +44,8 @@ export interface Duel {
   winnerId: string | null
   /** The winner's reaction time in milliseconds, timed on the phone */
   winnerMs: number | null
+  /** Who is up is not shown until one of them has won */
+  secret: boolean
 }
 
 export interface Solo {
@@ -99,13 +101,15 @@ export interface Player {
 }
 
 /** The host's choices for the next game, shown to everyone in the lobby */
-export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines' | 'lives'>
+export type Settings = Pick<StartOptions, 'duration' | 'duels' | 'rounds' | 'mines' | 'lives' | 'secret'>
 
 export interface StartOptions {
   /** Chaos: length of the game in seconds. Solo: length of each turn */
   duration: Duration
   /** Duel: how many duels each player gets */
   duels: number
+  /** Duel: don't announce who is up */
+  secret: boolean
   /** Solo: add a mine that costs points */
   mines: boolean
   /** Reflex: how many rounds */

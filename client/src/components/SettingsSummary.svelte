@@ -14,13 +14,16 @@
         [optionIcons.lives, 'Lives', settings?.lives ?? 1],
       ] as const
     if (!settings) return []
-    const { duration, duels, rounds, mines } = settings
+    const { duration, duels, rounds, mines, secret } = settings
     return {
       chaos: [
         [optionIcons.teams, 'Teams', lobby.teams ? lobby.teamColors.length : 'Off'],
         [optionIcons.length, 'Game length', `${duration}s`],
       ] as const,
-      duel: [[optionIcons.duels, 'Duels per player', duels]] as const,
+      duel: [
+        [optionIcons.duels, 'Duels per player', duels],
+        [optionIcons.secret, 'Duellists', secret ? 'Secret' : 'Announced'],
+      ] as const,
       solo: [
         [optionIcons.mines, 'Mines', mines ? 'On' : 'Off'],
         [optionIcons.turn, 'Time per player', `${duration}s`],

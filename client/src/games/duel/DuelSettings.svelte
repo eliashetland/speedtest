@@ -18,3 +18,9 @@
   />
   <p class="muted">{(session.contestants.length * session.duels) / 2} duels in total</p>
 </div>
+
+<fieldset class="segmented">
+  <legend><optionIcons.secret size={16} />Who is up</legend>
+  <label><input type="radio" bind:group={session.secret} value={false} /> Announced</label>
+  <label><input type="radio" bind:group={session.secret} value={true} /> Secret</label>
+</fieldset>

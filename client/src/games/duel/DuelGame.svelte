@@ -12,6 +12,14 @@
   let { lobby }: { lobby: Lobby } = $props()
 
   const taps = new Taps(() => session.me?.slots ?? [null, null])
+
+  // The pieces from the last duel are gone before the next colors show
+  $effect(() => {
+    if (lobby.duel?.stage === 'ready') taps.clear()
+  })
+
+  // In a secret duel nothing may give away who is up until it is won
+  let hidden = $derived(lobby.duel?.secret && lobby.duel.stage !== 'won')
 </script>
 
 <GameLayout>
@@ -19,7 +27,7 @@
     {#if lobby.duel}
       <strong class="time">{lobby.duel.place ? 'Tie-break' : `${lobby.duel.number}/${lobby.duel.total}`}</strong>
       <!-- A managing host has them large in the arena -->
-      {#each session.me?.playing ? lobby.duel.playerIds : [] as id (id)}
+      {#each session.me?.playing && !hidden ? lobby.duel.playerIds : [] as id (id)}
         {const player = $derived(lobby.players.find((p) => p.id === id))}
         {#if player}
           <ScoreChip color={session.colorOf(player.color)} name={player.name} score={lobby.duel.place ? player.score : taps.score(player)} />

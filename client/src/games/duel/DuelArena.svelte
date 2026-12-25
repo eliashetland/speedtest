@@ -12,6 +12,7 @@
 
   let fighters = $derived(duel.playerIds.map((id) => lobby.players.find((p) => p.id === id)))
   let arena: HTMLElement
+  let hidden = $derived(duel.secret && duel.stage !== 'won')
 
   $effect(() => {
     if (duel.stage !== 'won') return
@@ -30,13 +31,13 @@
   {#key duel.number}
     {#each fighters as player, i (i)}
       {#if player}
-        {const color = $derived(session.colorOf(player.color))}
+        {const color = $derived(hidden ? undefined : session.colorOf(player.color))}
         {const result = $derived(duel.stage !== 'won' ? '' : duel.winnerId === player.id ? 'winner' : 'loser')}
         <div class={['fighter', i === 0 ? 'first' : 'second', result]} style:--color={color?.hex}>
           {#if result === 'winner'}<span class="crown"><Crown size={40} /></span>{/if}
           <span class="badge-big"><ColorBadge {color} /></span>
-          <strong class="who">{player.name}</strong>
-          <strong class="score"><RollingNumber value={player.score} /></strong>
+          <strong class="who">{hidden ? '?' : player.name}</strong>
+          <strong class="score">{#if hidden}?{:else}<RollingNumber value={player.score} />{/if}</strong>
         </div>
       {/if}
     {/each}
@@ -80,7 +81,7 @@
     align-items: center;
     gap: 0.75rem;
     padding: 1.5rem 0.5rem;
-    border: 3px solid var(--color);
+    border: 3px solid var(--color, var(--line));
     border-radius: 1.5rem;
     background: var(--surface);
     font-family: var(--display);

@@ -16,6 +16,8 @@
     {#if duel.winnerMs !== null}
       <span>{(duel.winnerMs / 1000).toFixed(2)}s</span>
     {/if}
+  {:else if duel.secret}
+    <strong>Who's up?</strong>
   {:else}
     {#each duel.playerIds as id, i (id)}
       {#if i === 1}<small>VS</small>{/if}

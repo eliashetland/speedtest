@@ -37,6 +37,8 @@ class Session {
   mines = $state(false)
   /** Bomb only */
   lives = $state<Lives>(1)
+  /** Duel only */
+  secret = $state(false)
   /** Unset means everyone meets every opponent twice */
   chosenDuels = $state<number | null>(null)
 
@@ -133,9 +135,9 @@ class Session {
 
   /** Sends the host's choices on, for the others to see */
   shareSettings() {
-    const { duration, duels, rounds, mines, lives } = this
+    const { duration, duels, rounds, mines, lives, secret } = this
     // Sent in the background, so a refusal is no news to the host: the game may just have started
-    socket.emit('lobby:settings', { duration, duels, rounds, mines, lives }, () => {})
+    socket.emit('lobby:settings', { duration, duels, rounds, mines, lives, secret }, () => {})
   }
 
   setTeamCount(count: number) {
@@ -171,7 +173,7 @@ class Session {
   start() {
     goFullscreen()
     this.error = ''
-    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines, lives: this.lives }, this.reply)
+    socket.emit('game:start', { duration: this.duration, duels: this.duels, rounds: this.rounds, mines: this.mines, lives: this.lives, secret: this.secret }, this.reply)
   }
 
   end() {

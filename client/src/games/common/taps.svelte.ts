@@ -67,6 +67,11 @@ export class Taps {
     })
   }
 
+  /** Removes what is left of earlier taps */
+  clear() {
+    this.bursts = [null, null]
+  }
+
   /** Tapped, but the server's answer has not arrived yet */
   #pending(slot: SlotIndex) {
     const burst = this.bursts[slot]

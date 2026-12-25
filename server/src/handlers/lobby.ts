@@ -111,15 +111,15 @@ export function lobbyHandlers(socket: GameSocket) {
 
   socket.on('lobby:settings', (settings, reply) => {
     if (typeof reply !== 'function') return
-    const { duration, duels, rounds, mines, lives } = settings ?? {}
+    const { duration, duels, rounds, mines, lives, secret } = settings ?? {}
     const valid =
-      DURATIONS.includes(duration) && Number.isInteger(duels) && duels >= 1 && duels <= 30 && [3, 5, 10].includes(rounds) && typeof mines === 'boolean' && BOMB_LIVES.includes(lives)
+      DURATIONS.includes(duration) && Number.isInteger(duels) && duels >= 1 && duels <= 30 && [3, 5, 10].includes(rounds) && typeof mines === 'boolean' && BOMB_LIVES.includes(lives) && typeof secret === 'boolean'
     if (!valid) return reply({ ok: false, error: 'Invalid request' })
     const found = asHost(socket, reply, 'Only the host can change this')
     if (!found) return
     const { room } = found
     if (room.phase !== 'lobby') return reply({ ok: false, error: 'Game has already started' })
-    room.settings = { duration, duels, rounds, mines, lives }
+    room.settings = { duration, duels, rounds, mines, lives, secret }
     reply({ ok: true })
     broadcast(room)
   })

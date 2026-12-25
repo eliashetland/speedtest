@@ -14,11 +14,12 @@ const WON_MS = 1500
 export interface DuelState {
   current: Duel | null
   queue: Pair[] // still to be played
+  secret: boolean
   /** Set once the ordinary duels are over */
   playoff: Playoff | null
 }
 
-export const newDuelState = (): DuelState => ({ current: null, queue: [], playoff: null })
+export const newDuelState = (): DuelState => ({ current: null, queue: [], secret: false, playoff: null })
 
 // Both colors go to the same random phone, so neither tap has a faster connection
 function deal(room: Room, pair: Pair) {
@@ -55,7 +56,7 @@ function nextDuel(room: Room) {
   }
   const { pair, place } = next
   const number = (room.duel.current?.number ?? 0) + 1
-  const current: Duel = { number, total: number + room.duel.queue.length, place, playerIds: pair, stage: 'ready', winnerId: null, winnerMs: null }
+  const current: Duel = { number, total: number + room.duel.queue.length, place, playerIds: pair, stage: 'ready', winnerId: null, winnerMs: null, secret: room.duel.secret }
   room.duel.current = current
   clearBoard(room)
   broadcast(room)
@@ -74,8 +75,8 @@ export const duel: Game = {
     return null
   },
 
-  start(room, { duels }) {
-    room.duel = { ...newDuelState(), queue: schedule(active(room).map((p) => p.id), duels) }
+  start(room, { duels, secret }) {
+    room.duel = { ...newDuelState(), secret: secret === true, queue: schedule(active(room).map((p) => p.id), duels) }
     nextDuel(room)
   },
 
