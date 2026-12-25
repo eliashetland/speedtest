@@ -1,9 +1,8 @@
-<!-- The extra rules for the chosen game. The host picks them, and everyone else sees what is picked -->
+<!-- The extra rules for the chosen game, which the host picks. Everyone else sees them on the game's card -->
 <script lang="ts">
   import type { Lobby } from '../../../shared/events.ts'
   import { session } from '../lib/session.svelte'
   import BombSettings from '../games/bomb/BombSettings.svelte'
-  import SettingsSummary from './SettingsSummary.svelte'
   import ChaosSettings from '../games/chaos/ChaosSettings.svelte'
   import DuelSettings from '../games/duel/DuelSettings.svelte'
   import ReflexSettings from '../games/reflex/ReflexSettings.svelte'
@@ -19,12 +18,12 @@
 </script>
 
 <!-- Last Man Standing has nothing to choose -->
-{#if lobby.gameType !== 'last-standing'}
+{#if session.isHost && lobby.gameType !== 'last-standing'}
   <h3>Options</h3>
 {/if}
 
 {#if !session.isHost}
-  <SettingsSummary {lobby} />
+  <!-- Nothing: see GamePicker -->
 {:else if lobby.gameType === 'bomb'}
   <BombSettings {lobby} />
 {:else}

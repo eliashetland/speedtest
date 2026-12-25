@@ -36,7 +36,6 @@
   </RoomInvite>
 
   <section class="panel">
-    <h3>Game</h3>
     <GamePicker {lobby} />
     <GameSettings {lobby} />
   </section>
@@ -95,9 +94,5 @@
     flex-direction: column;
     gap: 1rem;
     margin-top: 1.75rem;
-  }
-
-  .panel h3 {
-    margin-bottom: -0.75rem;
   }
 </style>

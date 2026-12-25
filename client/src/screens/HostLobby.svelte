@@ -67,7 +67,6 @@
 
   <section class="game">
     <div class="setup">
-      <h3>Game</h3>
       <GamePicker {lobby} />
       <GameSettings {lobby} />
     </div>
@@ -183,10 +182,6 @@
     gap: 1rem;
     min-height: 0;
     overflow-y: auto;
-  }
-
-  .setup h3 {
-    margin-bottom: -0.5rem;
   }
 
   .go {

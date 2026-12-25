@@ -1,118 +1,151 @@
-<!-- The chosen game and its rules. The host picks it from a list, everyone else gets a title -->
+<!-- The chosen game. The host swipes through cards with a picture of each, or opens
+     them all with a longer description. Everyone else gets the chosen game's card -->
 <script lang="ts">
-  import Check from '@lucide/svelte/icons/check'
-  import ChevronDown from '@lucide/svelte/icons/chevron-down'
+  import LayoutGrid from '@lucide/svelte/icons/layout-grid'
   import type { GameType, Lobby } from '../../../shared/events.ts'
   import { gameInfo } from '../lib/game-info'
   import { session } from '../lib/session.svelte'
+  import GameBrowser from './GameBrowser.svelte'
+  import GameCard from './GameCard.svelte'
+  import SettingsSummary from './SettingsSummary.svelte'
 
   let { lobby }: { lobby: Lobby } = $props()
 
-  let open = $state(false)
+  const games = Object.entries(gameInfo) as [GameType, (typeof gameInfo)[GameType]][]
 
-  let game = $derived(gameInfo[lobby.gameType])
-  let Icon = $derived(game.icon)
+  let row = $state<HTMLElement>()
+  let browser = $state<GameBrowser>()
+
+  // Keeps the chosen card in view, also when it was picked from the full list. It glides there,
+  // except on arrival
+  let shown = false
+  $effect(() => {
+    const card = row?.querySelector<HTMLElement>(`[data-game="${lobby.gameType}"]`)
+    if (!row || !card) return
+    const glide = shown && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    row.scrollTo({ left: card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2, behavior: glide ? 'smooth' : 'instant' })
+    shown = true
+  })
 
   function choose(id: GameType) {
-    open = false
     session.changeGame(id)
   }
 </script>
 
-{#if session.isHost}
-  <div class="picker">
-    <button class="chosen" aria-expanded={open} onclick={() => (open = !open)}>
-      <Icon size={24} />
-      <span>{game.name}</span>
-      <ChevronDown size={20} />
-    </button>
-
-    {#if open}
-      <ul>
-        {#each Object.entries(gameInfo) as [id, option] (id)}
-          <li>
-            <button aria-pressed={lobby.gameType === id} onclick={() => choose(id as GameType)}>
-              <option.icon size={22} />
-              <span>{option.name}</span>
-              {#if lobby.gameType === id}<Check size={20} />{/if}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </div>
-{/if}
-
-<div class="about">
-  {#if !session.isHost}
-    <h4><Icon size={24} /> {game.name}</h4>
+<div class="heading">
+  <h3>Game</h3>
+  {#if session.isHost}
+    <button type="button" class="toggle" onclick={() => browser?.open()}><LayoutGrid size={18} /> See all</button>
   {/if}
-  {#each game.rules as rule (rule)}
-    <p>{rule}</p>
-  {/each}
 </div>
 
+<!-- The host's options, on the card of the picked game for those who can't change them -->
+{#snippet options()}
+  <SettingsSummary {lobby} />
+{/snippet}
+
+{#if session.isHost}
+  <div class="row" bind:this={row}>
+    {#each games as [id, option] (id)}
+      <button type="button" class="tile" data-game={id} aria-pressed={lobby.gameType === id} onclick={() => choose(id)}>
+        <img src={option.shot} alt="" />
+        <span class="label">
+          <option.icon size={22} />
+          <span class="title">{option.name}</span>
+        </span>
+      </button>
+    {/each}
+  </div>
+
+  <GameBrowser bind:this={browser} title="Choose a game" selected={lobby.gameType} onpick={choose} />
+{:else}
+  <GameCard id={lobby.gameType} selected children={options} />
+{/if}
+
 <style>
-  .picker,
-  ul {
+  .heading {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: -0.5rem;
   }
 
-  ul {
-    list-style: none;
-    padding: 0.5rem;
-    border-radius: 1rem;
-    background: var(--surface);
-  }
-
-  .chosen,
-  li button {
+  .toggle {
     display: flex;
     align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    margin-block: -0.75rem;
+    border: 0;
+    background: transparent;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  /* Reaches the edges of the screen, so it's clear there is more to swipe to */
+  .row {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
     gap: 0.75rem;
-    min-height: 3.5rem;
-    padding: 0 1rem;
+    margin: 0 -1.25rem;
+    padding: 0.4rem 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 1.25rem;
+    scrollbar-width: none;
+  }
+
+  .tile {
+    position: relative;
+    flex: none;
+    width: 7.5rem;
+    border: 0;
+    background: transparent;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    /* The shape of the screenshots, so nothing is cut off */
+    aspect-ratio: 39 / 64;
+    object-fit: cover;
     border: 2px solid var(--line);
     border-radius: 1rem;
-    background: transparent;
-    font-weight: 700;
-    text-align: left;
+    background: var(--bg);
   }
 
-  li button {
-    width: 100%;
-    min-height: 3rem;
-    border-color: transparent;
-  }
-
-  li button[aria-pressed='true'] {
-    background: #fff;
-    color: var(--bg);
-  }
-
-  span {
-    flex: 1;
-  }
-
-  .about {
+  /* Over the foot of the picture, dark enough to read on any color */
+  .label {
+    position: absolute;
+    inset: auto 2px 2px;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem; /* sets the settings below apart from the text */
-    line-height: 1.45;
-  }
-
-  .about p {
-    color: var(--muted);
-  }
-
-  h4 {
-    display: flex;
     align-items: center;
-    gap: 0.6rem;
-    font-family: var(--display);
-    font-size: 1.25rem;
+    gap: 0.25rem;
+    padding: 2.5rem 0.35rem 0.4rem;
+    border-radius: 0 0 0.875rem 0.875rem;
+    background: linear-gradient(#0000, #000d 45%, #000);
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  /* Always room for two lines, so the icons line up however long the name is */
+  .title {
+    display: grid;
+    place-items: center;
+    height: 2.4em;
+    text-align: center;
+  }
+
+  .tile[aria-pressed='true'] .label {
+    color: var(--text);
+  }
+
+  .tile[aria-pressed='true'] img {
+    border-color: #fff;
+    outline: 2px solid #fff;
   }
 </style>

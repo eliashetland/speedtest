@@ -2,6 +2,8 @@
 <script lang="ts">
   import ColorBadge from '../components/ColorBadge.svelte'
   import ColorPicker from '../components/ColorPicker.svelte'
+  import GameBrowser from '../components/GameBrowser.svelte'
+  import LayoutGrid from '@lucide/svelte/icons/layout-grid'
   import Check from '@lucide/svelte/icons/check'
   import LogIn from '@lucide/svelte/icons/log-in'
   import Pencil from '@lucide/svelte/icons/pencil'
@@ -21,6 +23,8 @@
   let favorite = $derived(session.colors.find((c) => c.id === session.favorite))
   // There is a greeting to go back to
   let renaming = $state(false)
+
+  let browser = $state<GameBrowser>()
 
   function rename() {
     editing = renaming = true
@@ -86,6 +90,8 @@
       <button class="btn secondary" value="join">Join room <LogIn size={22} /></button>
     {/if}
   </form>
+  <button type="button" class="games" onclick={() => browser?.open()}><LayoutGrid size={18} /> About the games</button>
+  <GameBrowser bind:this={browser} title="The games" />
 </main>
 
 <style>
@@ -99,6 +105,20 @@
     height: 2.75rem;
     border: 0;
     background: transparent;
+  }
+
+  /* Quieter than the two ways into a room, and closer to them than they are to the title */
+  .games {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    margin-top: -2.5rem;
+    border: 0;
+    background: transparent;
+    font-weight: 600;
+    color: var(--muted);
   }
 
   h2 {
